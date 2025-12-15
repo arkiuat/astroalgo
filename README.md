@@ -4,9 +4,7 @@ This is an attempt to produce a usable Raku library of implementations
 of the various algorithms and data structures documented in Jean
 Meeus 1998 *Astronomical Algorithms* 2nd ed.  (People may be
 used to seeing this cited as Meeus 1991, which is the date of
-the 1st ed.)  It is intended as a gift to the Raku community and
-so uses the Artistic License 2.0, which I believe is the preferred
-license of that community.
+the 1st ed.)  
 
 ## some peculiarities
 
@@ -41,6 +39,9 @@ the input of data from other printed ephemeris output.
 
 * currently working on code for correct handling of significant
   figures (i. e. eliminating false precision whereever possible)
+  This is supposed to end up living under Math::Precision and will
+  probably be put up on the ecosystem as an independent module
+  once it's ready.
 
 * these are needed to properly test the interpolation 
   algorithms documented in ch 3, which are useful because there
