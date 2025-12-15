@@ -1,0 +1,9 @@
+# Gitignore for Raku (https://raku.org)
+# As part of https://github.com/github/gitignore
+
+.DS_store
+
+# precompiled files
+.precomp
+lib/.precomp
+

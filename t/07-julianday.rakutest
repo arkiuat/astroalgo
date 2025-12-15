@@ -1,0 +1,52 @@
+use Test;
+use Date::Calendar::Julian;
+# don't add "use lib 'lib'" here, use RAKULIB= on command line instead (or -I)
+use JulianDay;
+plan 4; 
+
+#| p. 61, values are 1957-10-04.81 (time of launch, Sputnik 1)
+#|                    333-01-27, 12 noon
+#| test 1
+is-approx jd(1957, 10, 4.81),
+	  2436116.31,
+	  "JD for Sputnik launch (value in book)";
+
+#| and just to double-check
+#| test 2
+my $h = 0.81 * 24;
+my $m = ($h - $h.floor) * 60;
+my $s = ($m - $m.floor) * 60;
+for $h, $m { $_ .= floor }
+is-approx jd(1957, 10, 4.81),
+	  DateTime.new(1957, 10,  4, $h, $m, $s).julian-date,
+	  "JD for Sputnik launch (Raku native .julian-date)";
+
+
+#| test 3
+my $year  = 333;
+my $month =   1;
+my $day   =  27;
+my $hour  =  12;
+is-approx jd($year, $month, $day + tod($hour, 0, 0)),
+	  1842713,
+	  "JD for 0333-01-27t12 (value in book)";
+
+#| test 4
+my $julcdate = Date::Calendar::Julian.new( :$year, :$month, :$day);
+for Date.new-from-daycount($julcdate.daycount) {
+	($year, $month, $day) = .year, .month, .day
+}
+is-approx jd($year, $month, $day + tod($hour, 0, 0)),
+ 	  DateTime.new($year, $month, $day, $hour,  0,  0).julian-date,
+	  "JD for 0333-01-27t12 (Raku native .julian-date)";
+
+=begin comment
+ours prints out 2436116.31 and 1842713
+which is an exact match to what Meeus prints on p. 61, except that he adds 
+a .0 to the second one, which we should but we're not tracking precision yet
+
+Eight further pieces of test data are given on p. 62, which we should
+certainly add to a .rakutest file in /xt
+=end comment
+
+done-testing;

@@ -1,0 +1,28 @@
+{
+    "name" : "Ephemeris",
+    "description" : "Astronomical Algorithms, Meeus 1998",
+    "provides" : {
+        "Math::Precision" : "lib/Math/Precision.rakumod",
+	"Interpolate" : "lib/Interpolate.rakumod",
+	"JulianDay" : "lib/JulianDay.rakumod"
+    },
+    "raku" : "6.d",
+    "auth" : "codeberg:arkiuat",
+    "source-url" : "https://codeberg.org/arkiuat/meeus.git",
+    "license" : "Artistic-2.0",
+    "authors" : [ "Eric Forste <arkiuat@mm.st>" ],
+    "tags": [
+      "astronomy", 
+      "ephemeris",
+      "significant figures"
+    ],
+    "depends" : [ ],
+    "build-depends" : [ ],
+    "test-depends" : [ ],
+    "resources" : [
+	"resources/leap-second-gregorian-months",
+    	"resources/leap-second-tai1970"
+    ],
+    "version" : "0.1.0",
+    "api"  : "0"
+}
