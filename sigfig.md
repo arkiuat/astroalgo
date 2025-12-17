@@ -2,7 +2,7 @@
 
 see also initial discussion at https://irclogs.raku.org/raku/2025-12-14.html
 
-## distinction
+## distinctions
 
 We have to distinguish between two different kinds of numbers:
 1. exact numbers e. g. definitional conversion ratios
@@ -15,6 +15,15 @@ infinite precision.
 In measured numbers, we have to track two different kinds of precision:
 1. post-radix precision, affecting addition
 2. total precision, affecting multiplication
+
+These can both be encoded as integers (counting digits,
+whether binary, decimal, or what-have-you). An inflexible rule
+is: 
+
+    post-radix precision <= total precision 
+
+The two are equal to one another only when there are no non-zero 
+digits before the radix point.
 
 ## rules
 
@@ -108,12 +117,12 @@ cases are like this: either
   truncating it if the preceding digit is 0 or promoting it if the
   preceding digit is 1.)
 
-0.0010 rounds to 0.001 
-0.0011 rounds to 0.010 (dec 0.1875: up to 0.25 and not down to 0.125)
-0.0100 rounds to 0.010
-0.0101 rounds to 0.011 (dec 0.3125: down to 0.25 and not up to 0.375)
-0.0110 rounds to 0.011
-0.0111 rounds to 0.100 (dec 0.4375: up to 0.5 and not down to 0.375)
+    0.0010 rounds to 0.001 
+    0.0011 rounds to 0.010 (dec 0.1875: up to 0.25, not down to 0.125)
+    0.0100 rounds to 0.010
+    0.0101 rounds to 0.011 (dec 0.3125: down to 0.25, not up to 0.375)
+    0.0110 rounds to 0.011
+    0.0111 rounds to 0.100 (dec 0.4375: up to 0.5, not down to 0.375)
 
 
 
