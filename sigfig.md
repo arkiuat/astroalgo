@@ -2,7 +2,7 @@
 
 see also initial discussion at https://irclogs.raku.org/raku/2025-12-14.html
 
-## distinctions
+## DISTINCTIONS
 
 We have to distinguish between two different kinds of numbers:
 1. exact numbers e. g. definitional conversion ratios
@@ -25,9 +25,9 @@ is:
 The two are equal to one another only when there are no non-zero 
 digits before the radix point.
 
-## rules
+## RULES
 
-### addition rule (including subtraction)
+### Addition Rule (including subtraction)
 
 Determine the place values of the least significant digits of
 each addend. The largest of these (maximum could be a tie) is the place
@@ -35,7 +35,7 @@ value of the least significant digit of the result.
 
 Short form: largest epsilon wins.
 
-### multiplication rule (including division)
+### Multiplication Rule (including division)
 
 Determine the total precision (number of significant digits) of each of 
 the factors. The smallest of these (minimum could be a tie) is
@@ -43,7 +43,7 @@ the total precision of the result.
 
 Short form: lowest precision wins.
 
-### rounding rule
+### Rounding Rule
 
 The only non-obvious one is that if the highest-place-valued
 digit to be dropped is a 5 with only zero digits after it, we
@@ -61,9 +61,9 @@ Making the rounding rules user-configurable options is something
 that needs to wait until after we have a minimal working
 implementation.
 
-## definitions
+## DEFINITIONS
 
-### on input
+### On Input
 
 For the last significant digit, we have two cases:
 
@@ -92,7 +92,7 @@ Finally, we need a way to designate a number as exact
 (effectively infinite precision) e. g. exact (definitional)
 conversion ratios.
 
-### on output
+### On Output
 
 The only tricky bit here is forcing the output of significant
 trailing zero-digits after the radix point, and this can be done
@@ -100,7 +100,7 @@ with sprintf. (Again, don't address weird edge cases like
 rktcal's reflong until after we have a minimal working
 implementation.)
 
-## decimal vs. binary considerations
+## DECIMAL vs. BINARY considerations
 
 Tracking decimal digits is going to be much simpler than
 tracking binary digits.  However, it complicates the question of
@@ -124,10 +124,24 @@ cases are like this: either
     0.0110 rounds to 0.011
     0.0111 rounds to 0.100 (dec 0.4375: up to 0.5, not down to 0.375)
 
+## Representations 
 
+First preference is to not touch the representation, just tuck
+it into the object as originally read, along with the counts of 
+post-radix and total precision, either specified in the source,
+or else surmised by the input algorithm.
 
+Steve suggested using FatRat as the internal precision. This
+raises error-checking concerns; if I did this, I'd at least want
+to provide a configuration variable saying how big is too big,
+because I don't think the failure modes associated with running
+out of memory this way are all the pleasant. Of course it would
+have to be user-configurable, because different users have
+different resources.  (At overflow, presumably we'd fall back to
+Num, just like simple Rat, except that we would continue to keep
+track of both precision counts.)
 
-## from earlier draft (delete if duped above, save below if needed)
+## from EARLIER DRAFT (delete if duped above, save below if needed)
 
 we need to have a class that can take Rat, Int, or Num values and tracks
 precision on input (.new) and output (.gist etc), so that we can
@@ -184,7 +198,7 @@ SECOND, things the class should NOT try to do:
 3. handle complex numbers. Any such would be built on top of this.
 4. 
 
-### questions about how to represent precision
+### Questions about how to represent precision
 
 In many Raku built-ins an argument often referred to as "precision"
 is actually an epsilon, as in the argument to class Num's .Rat
@@ -201,7 +215,7 @@ number of digits after the radix point, not the total number of
 significant digits.
 
 
-## saved from earlier draft
+## saved from EARLIER DRAFT
 
 We always treat all input data as if it were a measured quantity; 
 think about whether there would ever be any exceptions to this, and
