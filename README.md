@@ -11,36 +11,27 @@ functionality to the existing Math::Angle module.
 
 ## some peculiarities
 
-UFrac whole turns are the preferred non-radian representation for
-angles and times-of-day because when this format is used for both,
-longitude may be directly added to or subtracted from the time-of-day
-as a local-time correction without any modification to either
-datum.  This applies both to sidereal and solar time.  Conversion
-to other units may be carried out simply by multiplying the whole
-turn by 2π (rad), 360 (decimal degrees), or 24 (decimal hours).
-Conversion to the former (rad) is necessary in order to apply
-trigonometric functions, while the latter two are useful for I/O
-in order to meet human cultural expectations, in particular for
-the input of data from other printed ephemeris output.
+Turns, constrained as positive rather than symmetric (to use the
+terminology of Math::Angle), are the preferred non-radian unit of
+angle for longitudes and times-of-day, because when this format
+is used for both, longitude may be directly added to or subtracted
+from the time-of-day as a local-time correction without any
+modification to either datum.  This applies both to sidereal and
+to mean solar time.
+
+In general, we'll be relying on the Math::Angle module (after turns
+and H:M:S are added to it) for all angle-handling.  This module
+has the flexibility to deal with both Meeus's preferred assignment
+of signs for longitude (E- W+) and the IAU's preference (E+ W-).
+(This disagreement is just one reason why I avoid signed longitudes
+and internally always represent any longitude as a positive angle
+in range [0..2π).)
 
 ## current todos
 
-* planning to bring in babylonian IO routines from rktcal, as
-  soon as I've separated them out into a free-standing module.
-  These will automate conversions to, from, and between the two
-  common babylonian formats (hour-minute-second and
-  degree-minute-second), and UFrac whole turns. These formats are 
-  used to express both angles (e. g. right ascension) and times-of-day 
-  e. g. sidereal time), and have some special handling such as
-  sign denotation by direction for latitude (N+, S-), and sign
-  denotation in *either direction* for longitude (Meeus E- W+,
-  IAU E+ W-). These will also implement radians, decimal hours, and 
-  decimal degrees, as all of these are directly proportional to
-  UFrac whole turns (modulo the aliquot count), and of course
-  radian representation is necessary for trigonometric
-  functions.
+* adding turns and HMS to Math::Angle
 
-* currently working on code for correct handling of significant
+* next will be working on code for correct handling of significant
   figures (i. e. eliminating false precision whereever possible)
   This is supposed to end up living under Math::Precision and will
   probably be put up on the ecosystem as an independent module
