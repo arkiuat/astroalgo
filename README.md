@@ -13,11 +13,11 @@ functionality to the existing Math::Angle module.
 
 Turns, constrained as positive rather than symmetric (to use the
 terminology of Math::Angle), are the preferred non-radian unit of
-angle for longitudes and times-of-day, because when this format
-is used for both, longitude may be directly added to or subtracted
-from the time-of-day as a local-time correction without any
-modification to either datum.  This applies both to sidereal and
-to mean solar time.
+angle for longitudes and times-of-day (in JD representation),
+because when this format is used for both, longitude may be directly
+added to or subtracted from the time-of-day as a local-time
+correction without any modification to either datum.  This applies
+both to sidereal and to mean solar time.
 
 In general, we'll be relying on the Math::Angle module (after turns
 and H:M:S are added to it) for all angle-handling.  This module
