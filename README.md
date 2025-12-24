@@ -6,6 +6,9 @@ Meeus 1998 *Astronomical Algorithms* 2nd ed.  (People may be
 used to seeing this cited as Meeus 1991, which is the date of
 the 1st ed.)  
 
+Currently this project is on hold while I'm making some PRs to add 
+functionality to the existing Math::Angle module.
+
 ## some peculiarities
 
 UFrac whole turns are the preferred non-radian representation for

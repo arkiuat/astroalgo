@@ -100,6 +100,23 @@ with sprintf. (Again, don't address weird edge cases like
 rktcal's reflong until after we have a minimal working
 implementation.)
 
+## REPRESENTATIONS 
+
+First preference is to not touch the representation, just tuck
+it into the object as originally read, along with the counts of 
+post-radix and total precision, either specified in the source,
+or else surmised by the input algorithm.
+
+Steve suggested using FatRat as the internal precision. This
+raises error-checking concerns; if I did this, I'd at least want
+to provide a configuration variable saying how big is too big,
+because I don't think the failure modes associated with running
+out of memory this way are all the pleasant. Of course it would
+have to be user-configurable, because different users have
+different resources.  (At overflow, presumably we'd fall back to
+Num, just like simple Rat, except that we would continue to keep
+track of both precision counts.)
+
 ## DECIMAL vs. BINARY considerations
 
 Tracking decimal digits is going to be much simpler than
@@ -123,23 +140,6 @@ cases are like this: either
     0.0101 rounds to 0.011 (dec 0.3125: down to 0.25, not up to 0.375)
     0.0110 rounds to 0.011
     0.0111 rounds to 0.100 (dec 0.4375: up to 0.5, not down to 0.375)
-
-## Representations 
-
-First preference is to not touch the representation, just tuck
-it into the object as originally read, along with the counts of 
-post-radix and total precision, either specified in the source,
-or else surmised by the input algorithm.
-
-Steve suggested using FatRat as the internal precision. This
-raises error-checking concerns; if I did this, I'd at least want
-to provide a configuration variable saying how big is too big,
-because I don't think the failure modes associated with running
-out of memory this way are all the pleasant. Of course it would
-have to be user-configurable, because different users have
-different resources.  (At overflow, presumably we'd fall back to
-Num, just like simple Rat, except that we would continue to keep
-track of both precision counts.)
 
 ## from EARLIER DRAFT (delete if duped above, save below if needed)
 
