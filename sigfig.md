@@ -2,6 +2,9 @@
 
 see also initial discussion at https://irclogs.raku.org/raku/2025-12-14.html
 
+The principal goal is to prevent output containing any false
+precision (while also preserving all true precision).
+
 ## DISTINCTIONS
 
 We have to distinguish between two different kinds of numbers:
@@ -16,13 +19,21 @@ In measured numbers, we have to track two different kinds of precision:
 1. post-radix precision, affecting addition
 2. total precision, affecting multiplication
 
-These can both be encoded as integers (counting digits,
-whether binary, decimal, or what-have-you). An inflexible rule
-is: 
+Exact numbers can be flagged by storing Inf in the precision
+attributes.
 
-    post-radix precision <= total precision 
+For measured numbers, both precisions can be encoded as Real.  We
+don't use Int because we are counting bits and not decimal digits:
+on input, we count the number of decimal digits and multiply that
+by ((log 10)/log 2) to get the attribute that we store.  On output,
+we reverse that conversion to identify the place which we round
+and after which we truncate.
 
-The two are equal to one another only when there are no non-zero 
+An inflexible rule is:
+
+    post-radix precision <= total precision
+
+The two are equal to one another only when there are no non-zero
 digits before the radix point.
 
 ## RULES
@@ -31,15 +42,15 @@ digits before the radix point.
 
 Determine the place values of the least significant digits of
 each addend. The largest of these (maximum could be a tie) is the place
-value of the least significant digit of the result. 
+value of the least significant digit of the result.
 
 Short form: largest epsilon wins.
 
 ### Multiplication Rule (including division)
 
-Determine the total precision (number of significant digits) of each of 
+Determine the total precision (number of significant digits) of each of
 the factors. The smallest of these (minimum could be a tie) is
-the total precision of the result. 
+the total precision of the result.
 
 Short form: lowest precision wins.
 
@@ -51,6 +62,11 @@ digit to be dropped is a 5 with only zero digits after it, we
 the 5 is even, and we round up if the digit preceding the 5 is
 odd.
 
+Raku, on the other hand, always rounds 5s up by default:
+
+`say (1.5, 2.5, 3.5, 4.5).map(*.round)   # OUTPUT: (2 3 4 5)`
+
+
 We will need to roll our own implementation of this because I
 think Raku usually rounds 5 upward, and while Raku's behavior
 might be constrainable toward downward and zero-ward rounding of
@@ -61,19 +77,25 @@ Making the rounding rules user-configurable options is something
 that needs to wait until after we have a minimal working
 implementation.
 
-## DEFINITIONS
+## INTAKE/OUTPUT CONSIDERATIONS
 
-### On Input
+We don't really need to track internal representation (Int vs Rat
+vs Num etc) because we're taking in strings and putting out strings.
+If promotion from Rat to Num loses precision, then the user should
+be able to prevent this by setting `$*RAT-OVERFLOW` accordingly
+where needed.
+
+### On Intake
 
 For the last significant digit, we have two cases:
 
-1. only zero digits to the right of the radix point: last 
+1. only zero digits to the right of the radix point: last
    significant digit is ambiguous: it might be the last non-zero
    digit shown, or it might be any of the zero digits preceding
    the radix point. Scientific notation is one way to
    disambiguate this, but using that in Raku literals forces
    interpretation as a Num (float).
-2. any non-zero digit to the right of the radix point: last 
+2. any non-zero digit to the right of the radix point: last
    significant digit is the last digit shown (whether zero or not)
    (Note however, that Raku requires us to terminate Rat literals
    (that happen to have integer values) with a non-significant .0
@@ -88,10 +110,6 @@ The first significant digit is always the first non-zero digit
 stated. (Cases like rktcal's reflong must be postponed until
 after we have an initial minimal implementation.)
 
-Finally, we need a way to designate a number as exact
-(effectively infinite precision) e. g. exact (definitional)
-conversion ratios.
-
 ### On Output
 
 The only tricky bit here is forcing the output of significant
@@ -100,52 +118,74 @@ with sprintf. (Again, don't address weird edge cases like
 rktcal's reflong until after we have a minimal working
 implementation.)
 
-## REPRESENTATIONS 
+## REPRESENTATIONS
 
 First preference is to not touch the representation, just tuck
-it into the object as originally read, along with the counts of 
+it into the object as originally read, along with the counts of
 post-radix and total precision, either specified in the source,
 or else surmised by the input algorithm.
 
-Steve suggested using FatRat as the internal precision. This
-raises error-checking concerns; if I did this, I'd at least want
-to provide a configuration variable saying how big is too big,
-because I don't think the failure modes associated with running
-out of memory this way are all the pleasant. Of course it would
-have to be user-configurable, because different users have
-different resources.  (At overflow, presumably we'd fall back to
-Num, just like simple Rat, except that we would continue to keep
-track of both precision counts.)
+Steve suggested using FatRat as the internal precision. However,
+given that the maximum possible precisions for int64 (and Rat based
+on them) and float64 respectively are 19.3 and 16.0, I think
+what I'd prefer to do is to detect whenever the precision we're
+working with exceeds 15, and set
+
+       my $*RAT-OVERFLOW = FatRat;
+
+within the lexical scope of all such operations. (Note that this
+variable defaults to Num.) Alternatively, if we were to define an
+UPGRADE-RAT method within Math::Precision, then we could set
+
+       INIT $*RAT-OVERFLOW = Math::Precision;
+
+which would cause our own method to be called (with numerator and
+denominator as args) whenever overflow was about to occur (I think?
+This part doesn't seem to be documented in any detail).
+
+TLDR: First implementation will make NEITHER assumptions about NOR
+manipulations of intaken values, but will only count and store
+their two precisions, and produce output stated at precisions that
+accurately reflect all of the intaken precisions.
 
 ## DECIMAL vs. BINARY considerations
 
-Tracking decimal digits is going to be much simpler than
-tracking binary digits.  However, it complicates the question of
-the final "some-noise-allowed" digit, because in fact this will
-be a single bit, and decimal digits map ambiguously to between 3
-and 4 bits each. 
+As mentioned above under the DISTINCTIONS heading, our stored
+precisions will be a count of bits, using ((log 10)/log 2) as the
+conversion factor between decimal .chars and bitcount.
 
-Using binary instead of decimal does NOT free us from having to
-pick a rule about how to round in the case when only a final digit
-needs to be rounded and it happens to be a 5.  In binary, half the
-cases are like this: either 
-* we have a 0 to be rounded off, and we truncate it, or 
+If we were to actually store and track all of the binary bits, it
+would not free us from having to pick a rule about how to round
+in the case when only a final digit needs to be rounded and it
+happens to be a 5.  In binary, there are exactly two cases to
+consider: either
+
+* we have a 0 to be rounded off, and we truncate it, or
 * we have a 1 to be rounded off, and rounding toward even means
   truncating it if the preceding digit is 0 or promoting it if the
   preceding digit is 1.)
 
-    0.0010 rounds to 0.001 
-    0.0011 rounds to 0.010 (dec 0.1875: up to 0.25, not down to 0.125)
-    0.0100 rounds to 0.010
-    0.0101 rounds to 0.011 (dec 0.3125: down to 0.25, not up to 0.375)
-    0.0110 rounds to 0.011
-    0.0111 rounds to 0.100 (dec 0.4375: up to 0.5, not down to 0.375)
+Examples follow.
+
+* 0010 rounds to 001
+* 0011 rounds to 010 (e. g. dec 0.1875: up to 0.25, not down to 0.125)
+* 0100 rounds to 010
+* 0101 rounds to 011 (e. g. dec 0.3125: down to 0.25, not up to 0.375)
+* 0110 rounds to 011
+* 0111 rounds to 100 (e. g. dec 0.4375: up to 0.5, not down to 0.375)
+
+So we stick with decimal for simplicity, and use the
+round-toward-even rule on terminal 5 digits that need to be
+rounded off.
 
 ## from EARLIER DRAFT (delete if duped above, save below if needed)
 
-we need to have a class that can take Rat, Int, or Num values and tracks
-precision on input (.new) and output (.gist etc), so that we can
-overload + - * / and any other operators of interest (as well as adding another multi to the .round method)
+We'll need to overload operators + - * / and any other operators
+of interest (as well as adding another multi to the .round method).
+
+What about exponentiation?  Does that follow the same rules for
+products, or is there a third rule that needs to be elucidated,
+distinct from the rules for sums and products?
 
 In this class, we only do rounding in .gist and other output
 methods.  No rounding is ever applied to internally stored data.
@@ -181,12 +221,11 @@ read into narrowest type).
 
 So FIRST, let's list all the properties the class needs to support:
 
-1. the ability to indicate that a number is exact (which we treat as a 
+1. the ability to indicate that a number is exact (which we treat as a
    infinite precision so that it doesn't drag down the precision of a result).
-2. an internal representation similar to scientific notation, but also able 
-   to represent Rat and Int as well as Num.
-3. so we need a significand/mantissa field, an exponent field, a boolean 
-   exactness flag, and a type field (enum Int, Rat, Num) 
+2. the ability to distinguish between total precision and
+   post-radix precision (as the latter is used in sums and the
+   former in products)
 
 
 SECOND, things the class should NOT try to do:
@@ -194,9 +233,9 @@ SECOND, things the class should NOT try to do:
    treatment of precision (which really has nothing to do with
    units), it can be used in a wider variety of applications that
    roll their own naked-number prevention...
-2. do error-tracking; just maintain stated precision
+2. do error-tracking; just maintain accurate precision
 3. handle complex numbers. Any such would be built on top of this.
-4. 
+4.
 
 ### Questions about how to represent precision
 
@@ -217,7 +256,7 @@ significant digits.
 
 ## saved from EARLIER DRAFT
 
-We always treat all input data as if it were a measured quantity; 
+We always treat all input data as if it were a measured quantity;
 think about whether there would ever be any exceptions to this, and
 how to handle them if so. (EXCEPTION: need to indicate when a
 number is exact, not measured, and therefore "infinite
@@ -227,3 +266,31 @@ precision")
 significant leading zeroes?  If so, change this input definition
 accordingly.  Put off addressing this until after you have an
 initial implementation)
+
+## comment removed from lib/Math/Precision.rakumod
+
+### QUESTIONS
+
+do we want to do role Real? (Steve thinks this should be FatRat.)
+
+do we want to subclass Cool?  Math::Angle does that in order to
+snarf all the trig functions, but expresses some misgivings about
+having done so in the doc (search for the phrase "undesirable
+effects").
+
+The big deal here is going to be *overloading* all the operators that
+do addition  or multiplication of any kind (so including subtracting
+and division). What about exponentiation? I think you'll have to
+think that one through from scratch for yourself, because I've seen
+anyone state significant-figure rules for exponentiation.
+
+We are *storing* the precision both as the total precision (presumably
+an integer number of digits) and the post-radix precision (stored
+as epsilon: not a count of digits, but following the model used
+by Raku in the argument to .round and similar methods). However, we want to have
+new multi methods that can accept more than just the storage format.
+
+ * total precision and post-radix precision (as another Int count, not epsilon)
+ * pre-radix and post-radix precision
+ * perhaps other formats
+
