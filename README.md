@@ -4,9 +4,9 @@ This is an attempt to produce a usable Raku library of implementations
 of the various algorithms and data structures documented in Jean
 Meeus 1998 *Astronomical Algorithms* 2nd ed.  (People may be
 used to seeing this cited as Meeus 1991, which is the date of
-the 1st ed.)  
+the 1st ed.)
 
-Currently this project is on hold while I'm making some PRs to add 
+Currently this project is on hold while I'm making some PRs to add
 functionality to the existing Math::Angle module.
 
 ## some peculiarities
@@ -29,18 +29,19 @@ in range [0..2π).)
 
 ## current todos
 
-* adding turns and HMS to Math::Angle
-
-* next will be working on code for correct handling of significant
-  figures (i. e. eliminating false precision whereever possible)
-  This is supposed to end up living under Math::Precision and will
+* working on code for correct handling of significant figures
+  (i. e. eliminating false precision whereever possible) This
+  is supposed to end up living under Math::Precision and will
   probably be put up on the ecosystem as an independent module
   once it's ready.
 
-* these are needed to properly test the interpolation 
+* these are needed to properly test the interpolation
   algorithms documented in ch 3, which are useful because there
   are situations in which caching an ephemeris of an interval of
   particular interest and then acquiring further details by
   interpolation would be the most efficient implementation (namely,
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
+
+* adding turns and HMS to Math::Angle [DONE: as in PRs
+  submitted, not yet merged]

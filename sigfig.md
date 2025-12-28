@@ -5,6 +5,28 @@ see also initial discussion at https://irclogs.raku.org/raku/2025-12-14.html
 The principal goal is to prevent output containing any false
 precision (while also preserving all true precision).
 
+FIRST, let's list all the properties the class needs to support:
+1. the ability to indicate that a number is exact (which we treat as
+   a infinite precision so that it doesn't drag down the precision
+   of a result).
+2. the ability to distinguish between total precision and
+   post-radix precision (as the latter is used in sums and the
+   former in products)
+
+SECOND, things the class should NOT try to do:
+1. DO NOT try to prevent naked numbers.  If you do a purely dimensionless
+   treatment of precision (which really has nothing to do with
+   units), it can be used in a wider variety of applications that
+   roll their own naked-number prevention...
+2. DO NOT try to do error-tracking; just maintain accurate precision
+3. DO NOT try to handle complex numbers. Any such would be built on
+   top of this.
+4. DO NOT try to follow precision through any computations other
+   than addition and multiplication (understood to include both
+   subtraction and division).  Raising a number to a power, or any
+   transcendatal function, then the user is on their own to figure
+   out what the precision is.
+
 ## DISTINCTIONS
 
 We have to distinguish between two different kinds of numbers:
@@ -14,6 +36,12 @@ We have to distinguish between two different kinds of numbers:
 Exact numbers have no effect on the precision of the result of a
 calculation: some people think of this as exact numbers having
 infinite precision.
+
+Documentation should warn users that exact definitional numbers
+should be entered as infinite precision, but not empirical constants
+from empirical formulas: these should be entered with the precision
+stated.  (For an example, see Meeus ch 2, p 21, reference to the
+constant -8.93 in Mueller's formula.)
 
 In measured numbers, we have to track two different kinds of precision:
 1. post-radix precision, affecting addition
@@ -56,22 +84,25 @@ Short form: lowest precision wins.
 
 ### Rounding Rule
 
-The only non-obvious one is that if the highest-place-valued
-digit to be dropped is a 5 with only zero digits after it, we
-"round toward even": that is, we truncate if the digit preceding
-the 5 is even, and we round up if the digit preceding the 5 is
-odd.
+INCIDENTAL POINT: remember that to state integer values for units
+of time to generally we must truncate and not round.  For example,
+a moment given in years as approximately 2026.6 happens during the
+year 2026, not 2027.
+
+The only non-obvious point about rounding is that if the
+highest-place-valued digit to be dropped is a 5 with only zero
+digits after it, we "round toward even": that is, we truncate if
+the digit preceding the 5 is even, and we round up if the digit
+preceding the 5 is odd.
 
 Raku, on the other hand, always rounds 5s up by default:
 
 `say (1.5, 2.5, 3.5, 4.5).map(*.round)   # OUTPUT: (2 3 4 5)`
 
-
-We will need to roll our own implementation of this because I
-think Raku usually rounds 5 upward, and while Raku's behavior
-might be constrainable toward downward and zero-ward rounding of
-5s, I don't think there's any implementation of even-ward in the
-language yet.
+So we will need to roll our own implementation of this (While
+Raku's behavior might be constrainable toward downward and zero-ward
+rounding of 5s, I don't think there's any implementation of even-ward
+in the language yet.)
 
 Making the rounding rules user-configurable options is something
 that needs to wait until after we have a minimal working
@@ -178,6 +209,55 @@ So we stick with decimal for simplicity, and use the
 round-toward-even rule on terminal 5 digits that need to be
 rounded off.
 
+## saved from EARLIER DRAFT
+
+We always treat all input data as if it were a measured quantity;
+think about whether there would ever be any exceptions to this, and
+how to handle them if so. (EXCEPTION: need to indicate when a
+number is exact, not measured, and therefore "infinite
+precision")
+
+(YAGNI Question: are there situations in which we need to input
+significant leading zeroes?  If so, change this input definition
+accordingly.  Put off addressing this until after you have an
+initial implementation)
+
+## Another point that Meeus makes about precisions
+
+Since RA is recorded in minutes/seconds of time and declination
+is record in minutes/seconds of times, and one such unit of time
+corresponds to 15 such units of arc, then sexagesimal RA should
+always be given with one more digit of precision in it than
+sexagesimal declination, to account for the difference in units.
+(Even with decimals, one hour is still 15 degrees.)
+
+
+## QUESTIONS (comment removed from lib/Math/Precision.rakumod)
+
+do we want to do role Real? (Steve thinks this should be FatRat.)
+
+do we want to subclass Cool?  Math::Angle does that in order to
+snarf all the trig functions, but expresses some misgivings about
+having done so in the doc (search for the phrase "undesirable
+effects").
+
+The big deal here is going to be *overloading* all the operators that
+do addition  or multiplication of any kind (so including subtracting
+and division). What about exponentiation? I think you'll have to
+think that one through from scratch for yourself, because I've seen
+anyone state significant-figure rules for exponentiation.
+
+We are *storing* the precision both as the total precision (presumably
+an integer number of digits) and the post-radix precision (stored
+as epsilon: not a count of digits, but following the model used
+by Raku in the argument to .round and similar methods). However, we want to have
+new multi methods that can accept more than just the storage format.
+
+ * total precision and post-radix precision (as another Int count, not epsilon)
+ * pre-radix and post-radix precision
+ * perhaps other formats
+
+
 ## from EARLIER DRAFT (delete if duped above, save below if needed)
 
 We'll need to overload operators + - * / and any other operators
@@ -219,24 +299,6 @@ information, but which strings are not invariably treated as NumStr,
 but read in as Rat or Int whenever that is possible (i.  e.  always
 read into narrowest type).
 
-So FIRST, let's list all the properties the class needs to support:
-
-1. the ability to indicate that a number is exact (which we treat as a
-   infinite precision so that it doesn't drag down the precision of a result).
-2. the ability to distinguish between total precision and
-   post-radix precision (as the latter is used in sums and the
-   former in products)
-
-
-SECOND, things the class should NOT try to do:
-1. prevent naked numbers.  If you do a purely dimensionless
-   treatment of precision (which really has nothing to do with
-   units), it can be used in a wider variety of applications that
-   roll their own naked-number prevention...
-2. do error-tracking; just maintain accurate precision
-3. handle complex numbers. Any such would be built on top of this.
-4.
-
 ### Questions about how to represent precision
 
 In many Raku built-ins an argument often referred to as "precision"
@@ -252,45 +314,4 @@ is of great interest when tracking precisions through additions
 and subtractions, where the maximum that we must not exceed is the
 number of digits after the radix point, not the total number of
 significant digits.
-
-
-## saved from EARLIER DRAFT
-
-We always treat all input data as if it were a measured quantity;
-think about whether there would ever be any exceptions to this, and
-how to handle them if so. (EXCEPTION: need to indicate when a
-number is exact, not measured, and therefore "infinite
-precision")
-
-(YAGNI Question: are there situations in which we need to input
-significant leading zeroes?  If so, change this input definition
-accordingly.  Put off addressing this until after you have an
-initial implementation)
-
-## comment removed from lib/Math/Precision.rakumod
-
-### QUESTIONS
-
-do we want to do role Real? (Steve thinks this should be FatRat.)
-
-do we want to subclass Cool?  Math::Angle does that in order to
-snarf all the trig functions, but expresses some misgivings about
-having done so in the doc (search for the phrase "undesirable
-effects").
-
-The big deal here is going to be *overloading* all the operators that
-do addition  or multiplication of any kind (so including subtracting
-and division). What about exponentiation? I think you'll have to
-think that one through from scratch for yourself, because I've seen
-anyone state significant-figure rules for exponentiation.
-
-We are *storing* the precision both as the total precision (presumably
-an integer number of digits) and the post-radix precision (stored
-as epsilon: not a count of digits, but following the model used
-by Raku in the argument to .round and similar methods). However, we want to have
-new multi methods that can accept more than just the storage format.
-
- * total precision and post-radix precision (as another Int count, not epsilon)
- * pre-radix and post-radix precision
- * perhaps other formats
 
