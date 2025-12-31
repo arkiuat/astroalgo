@@ -24,3 +24,7 @@ submethod TWEAK(Str :$foo, Bool :$exact) {
         $!value = +$foo;
 }
 
+method value() { $!value }
+method epsilon() { $!epsilon }
+method precision() { $!precision }
+

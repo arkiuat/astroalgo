@@ -1,21 +1,42 @@
 use Test;
 # don't add "use lib 'lib'" here, use RAKULIB= on command line instead (or -I)
 
-#plan 4;
+plan 18;
 
-# change the following to tests based on actual examples of
-# sigfig manipulation from chater 2 of Meeus's book
+# tests 1 to 3
+my Math::Precision $p .= new: '323.1';
+is $p.epsilon,     1,   "$p epsilon";
+is $p.precision,   4,   "$p precision";
+is $p.value,     323.1, "$p value";
 
-# test 1
-lives-ok { $a = $shjd.Acrimin }, "Acrimin from SHJD";
+# tests 4 to 6
+$p .= new: '0323.1';
+is $p.epsilon,     1,   "$p epsilon";
+is $p.precision,   4,   "$p precision";
+is $p.value,     323.1, "$p value";
 
-# test 2
-is $a.SHJD.nyct, $nyct, "roundtripping nyct $nyct";
+# tests 7 to 9
+$p .= new: '0323.10';
+is $p.epsilon,     2,   "$p epsilon";
+is $p.precision,   5,   "$p precision";
+is $p.value,     323.1, "$p value";
 
-# test 3
-lives-ok { say $a.gist },  "Acrimin.gist ";
+# tests 10 to 12
+$p .= new: '0323';
+is $p.epsilon,     0, "$p epsilon";
+is $p.precision,   3, "$p precision";
+is $p.value,     323, "$p value";
 
-# test 4
-lives-ok { say $shjd2.Acrimin.gist }, "Acrimin in Mim from SHJD";
+# tests 13 to 15
+$p .= new: '032300';
+is $p.epsilon,     0, "$p epsilon";
+is $p.precision,   3, "$p precision";
+is $p.value,     323, "$p value";
+
+# tests 16 to 18
+$p .= new: '300';
+is $p.epsilon,     0, "$p epsilon";
+is $p.precision,   1, "$p precision";
+is $p.value,     300, "$p value";
 
 done-testing; # optional if plan is used
