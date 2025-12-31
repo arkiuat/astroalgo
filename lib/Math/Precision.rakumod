@@ -12,6 +12,15 @@ has $!value is built;
 has $!precision is built;  #= total precision, tracked in products/factors
 has $!epsilon is built;    #= post-radix precision tracked in sums/diffs
 
-submethod TWEAK(:$val) {
-        # what are the appropriate params here?
+submethod TWEAK(Str :$foo, Bool :$exact) {
+        my ($preradix, $postradix) = $foo.split(/\./);
+        $!epsilon = 1 / 10 ** $postradix.chars;
+        with $preradix {
+                s/^0+//;
+                $!precision = $!epsilon == 1
+                        ?? .subst(/0+$/, '').chars
+                        !! .chars
+        }
+        $!value = +$foo;
 }
+
