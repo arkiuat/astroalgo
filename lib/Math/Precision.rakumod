@@ -1,21 +1,29 @@
 unit class Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>;
-#unit module Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>;
-
-# definitions of constants, subs, and classes go here
-#         constants and classes are "our" by default
-#         subs are "my" but can be exported
 
 # exactness (as in defining conversion ratios, etc) indicated 
 # by Inf values in .precision and .epsilon
+#
+# next steps: handle and test for exact values
+# define infix:<+>, infix:<->, infix:<*>, infix:</>
+# write tests for all of the above
+#
+# https://github.com/moritz/json/blob/master/lib/JSON/Tiny/Grammar.pm
+# makes me think that perhaps all intaken values should be parsed
+# into value, precision, and epsilon components with a grammar
+#
+# I'm also thinking of four intake multi methods, with params typed
+# as coercions: Str(Int), Str(Rat), Str(Num), and of course Str.
+# The strings taken in through these four could then be fed to
+# the appropriate grammar.
 
-has $!in;
+has $!orig;
 has $!value is built;
 has $!precision is built;  #= total precision, tracked in products/factors
 has $!epsilon is built;    #= post-radix precision tracked in sums/diffs
 
-submethod TWEAK(Str :$in, Bool :$exact = False) {
-        $!in = $in;
-        my ($preradix, $postradix) = $in.split(/\./);
+submethod TWEAK(Str :$orig, Bool :$exact = False) {
+        $!orig = $orig;
+        my ($preradix, $postradix) = $orig.split(/\./);
         with $postradix {
                 $!precision = .chars;
                 $!epsilon = 1 / 10 ** .chars;
@@ -29,10 +37,11 @@ submethod TWEAK(Str :$in, Bool :$exact = False) {
                 $!precision += $!epsilon == 1 ?? .subst(/0+$/, '').chars
                                               !! .chars
         }
-        $!value = +$in;
+        $!value = +$orig;
 }
 
 method value() { $!value }
 method epsilon() { $!epsilon }
 method precision() { $!precision }
-method orig() { $!in }
+method orig() { $!orig }
+

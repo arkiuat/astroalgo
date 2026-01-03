@@ -1,41 +1,41 @@
 use Test;
 use Math::Precision;
-# don't add "use lib 'lib'" here, use -I (or RAKULIB= on command line) instead
+# don't "use lib" here: use -I (or RAKULIB= on command line) instead
 
 plan 18;
 
 # tests 1 to 3
-my Math::Precision $p .= new: :in('323.1');
+my Math::Precision $p .= new: :orig('323.1');
 is $p.epsilon,     0.1, $p.orig ~ " epsilon";
 is $p.precision,   4,   $p.orig ~ " precision";
 is $p.value,     323.1, $p.orig ~ " value";
 
 # tests 4 to 6
-$p .= new: :in('0323.1');
+$p .= new: :orig('0323.1');
 is $p.epsilon,     0.1, $p.orig ~ " epsilon";
 is $p.precision,   4,   $p.orig ~ " precision";
 is $p.value,     323.1, $p.orig ~ " value";
 
 # tests 7 to 9
-$p .= new: :in('0323.10');
+$p .= new: :orig('0323.10');
 is $p.epsilon,     0.01, $p.orig ~ " epsilon";
 is $p.precision,   5,    $p.orig ~ " precision";
 is $p.value,     323.1,  $p.orig ~ " value";
 
 # tests 10 to 12
-$p .= new: :in('0323');
+$p .= new: :orig('0323');
 is $p.epsilon,     1, $p.orig ~ " epsilon";
 is $p.precision,   3, $p.orig ~ " precision";
 is $p.value,     323, $p.orig ~ " value";
 
 # tests 13 to 15
-$p .= new: :in('032300');
+$p .= new: :orig('032300');
 is $p.epsilon,     1, $p.orig ~ " epsilon";
 is $p.precision,   3, $p.orig ~ " precision";
 is $p.value,   32300, $p.orig ~ " value";
 
 # tests 16 to 18
-$p .= new: :in('300');
+$p .= new: :orig('300');
 is $p.epsilon,     1, $p.orig ~ " epsilon";
 is $p.precision,   1, $p.orig ~ " precision";
 is $p.value,     300, $p.orig ~ " value";
