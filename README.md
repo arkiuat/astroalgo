@@ -11,13 +11,22 @@ functionality to the existing Math::Angle module.
 
 ## some peculiarities
 
-Turns, constrained as positive rather than symmetric (to use the
-terminology of Math::Angle), are the preferred non-radian unit of
-angle for longitudes and times-of-day (in JD representation),
-because when this format is used for both, longitude may be directly
-added to or subtracted from the time-of-day as a local-time
-correction without any modification to either datum.  This applies
-both to sidereal and to mean solar time.
+### sign of geographic longitude
+
+Note that Meeus in particular feels that the longitude of the
+central meridian of a planet being observed should increase with
+time, even when we're talking about Earth which most of us never
+observe this way, and so refuses to follow the IAU's 1982 resolution
+bringing the sign of geographical longitude into accordance with
+geographer's practice.  For Meeus, W is + and E is -: a negative
+longitude is east of the prime meridian, and a positive longitude
+is west.  In all other usages of geographic longitude, the opposite
+is true (E+, W-).  If we are going to follow the convention, we
+can convert longitudes directly to and from timezone offsets without
+changing sign, but if we follow Meeus's usage, we will need to
+multiply by -1 in each direction.
+
+### avoiding the sign-of-longitude dispute
 
 In general, we'll be relying on the Math::Angle module (after turns
 and H:M:S are added to it) for all angle-handling.  This module
@@ -26,6 +35,16 @@ of signs for longitude (E- W+) and the IAU's preference (E+ W-).
 (This disagreement is just one reason why I avoid signed longitudes
 and internally always represent any longitude as a positive angle
 in range [0..2π).)
+
+### turns are preferred unit for hour-angle, longitude, and similar
+
+Turns, constrained as positive rather than symmetric (to use the
+terminology of Math::Angle), are the preferred non-radian unit of
+angle for longitudes and times-of-day (in JD representation),
+because when this format is used for both, longitude may be directly
+added to or subtracted from the time-of-day as a local-time
+correction without any modification to either datum.  This applies
+both to sidereal and to mean solar time.
 
 ## current todos
 
