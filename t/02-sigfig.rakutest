@@ -4,6 +4,12 @@ use Math::Precision;
 
 plan 18;
 
+# surely you can come up with better example numbers than this
+# remember you wanted to take them right out of Meeus, only then
+# found that the Meeus chapter on sigfigs is one of the very few
+# without any worked examples? Try the worked examples in
+# wikipedia or the Britannica article or something like that.
+
 # tests 1 to 3
 my Math::Precision $p .= new: :orig('323.1');
 is $p.epsilon,     0.1, $p.orig ~ " epsilon";
@@ -41,3 +47,5 @@ is $p.precision,   1, $p.orig ~ " precision";
 is $p.value,     300, $p.orig ~ " value";
 
 done-testing; # optional if plan is used
+
+# vi: shiftwidth=8

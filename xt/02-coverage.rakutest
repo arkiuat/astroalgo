@@ -1,0 +1,13 @@
+use Test;
+
+constant AUTHOR = ?%*ENV<AUTHOR_TESTING>;
+
+if AUTHOR {
+    require Test::Coverage <&must-be-complete>;
+    must-be-complete;
+    done-testing;
+}
+else {
+     skip-rest "Skipping author test: coverage";
+     exit;
+}
