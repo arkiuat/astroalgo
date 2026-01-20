@@ -1,6 +1,12 @@
 unit class Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>;
 
-# exactness (as in defining conversion ratios, etc) indicated 
+# ALSO NEED TO THINK ABOUT HOW WE CAN USE THIS WITH MATH::ANGLE
+# maybe make it a role?
+# Then a plain instantiation could just have a regular numeric attribute to
+# track the sig figs of while, and another instantiation doing this same role
+# could have a Math::Angle attribute to keep track of.
+
+# exactness (as in defining conversion ratios, etc) indicated
 # by Inf values in .precision and .epsilon
 #
 # next steps: handle and test for exact values
@@ -45,3 +51,4 @@ method epsilon() { $!epsilon }
 method precision() { $!precision }
 method orig() { $!orig }
 
+# vi: shiftwidth=8

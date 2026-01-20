@@ -62,5 +62,10 @@ both to sidereal and to mean solar time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
-* adding turns and HMS to Math::Angle [DONE: as in PRs
-  submitted, not yet merged]
+* adding turns and HMS to Math::Angle [DONE]
+
+* sidereal time & transformation of coordinates
+
+* generic cubic(A, B, C) and quadratic(A, B, C D) functions that generate
+  closures expecting as argument T (= Julian centuries) and that
+  both use Horner's method to compute their respective polynomials
