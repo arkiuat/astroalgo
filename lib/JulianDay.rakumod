@@ -1,14 +1,18 @@
 unit module JulianDay:ver<0.1.0>:auth<codeberg:arkiuat>;
 # JD routines -- just for comparison, as Raku already implements these for us
 #
-# The subroutine header references are
-# formula number and page number in Meeus 1998.
-# Everything in this file is from Chapter 7, Julian Day
+# The subroutine header references are formula number and page number in
+# Meeus 1998. Everything in this file is from Chapter 7, "Julian Day"
+#
+# Probably will add Chapter 10, "Dynamical Time and Universal Time"
+# to this module as well (in which case it might get renamed) because we are
+# usually going from Gregorian and UT to JD and TD (see below) in one go, and
+# likewise from JD in TD to Gregorian in UT.
 
 =begin comment
 Meeus makes the following distinction:
 JD is the UT1 count in natural (variable-length) nycthemera
-JDE is the TD) count in fixed nycthemera of exactly 86400 s (SI) each
+JDE is the TD count in fixed nycthemera of exactly 86400 s (SI) each
 (Meeus uses TD to stand in for both TT and TDB, not distinguishing these two.)
 
 (So expressions in Julian centuries will correspond to JDE, not JD.)
@@ -20,6 +24,11 @@ In the algorithms as written out in the book
 * INT is interpreted as equivalent to .floor (however, the algorithms
   given do not apply INT to any negative numbers, so we can't actually make
   any use of this stipulation).
+* per p. 59 of the book, no dates are ever recorded as 1582-10-05 nor
+  1582-10-14, nor any of the days between the two. Ephemerides that
+  cover the 16th c. CE are expected to normalize accordingly. (And
+  this means that while we use 1582-10-05 below, we could just as
+  easily have used 1582-10-14.)
 * In the year argument, use 0 for 1 BCE, use -1 for 2 BCE, etc.
 
 =end comment
@@ -34,9 +43,6 @@ sub jd( Int  $year  is copy,
                 $year--;
                 $month += 12;
         }
-        #| per p. 59 of the book, no dates are ever recorded as 1582-10-05 nor 1582-10-14,
-        #| nor any of the days between the two (so the 5 below could as easily be 15).
-        #| Ephemerides that cover the 16th c. CE are expected to normalize accordingly.
         my $gregorian-adjustment = 0;
         if $year > 1582 or ( $year == 1582 and ( $month > 10 or ( $month == 10 and $day > 5 ) ) ) {
                 with ($year/100).floor {
@@ -50,17 +56,6 @@ sub jd( Int  $year  is copy,
         + ((($second/60) + $minute)/60 + $hour)/24
         + $gregorian-adjustment
         - 1524.5
-}
-
-sub tod( Int $hour, Int $minute, Real $second --> Real ) is export {
-        ((($second/60) + $minute)/60 + $hour)/24
-}
-
-sub julian-calendar(Int $year, Int $month, Real $daytod --> Bool) {
-        $year < 1582 or
-        ($year == 1582 and $month < 10) or
-        ($year == 1582 and $month == 10 and $daytod < 15)
-#       ($year == 1582 and $month == 10 and $daytod <  5)
 }
 
 #| day of week (p 65)
