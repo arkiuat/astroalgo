@@ -69,7 +69,7 @@ UT1 nor UTC.
 This implies that whenever we are converting from Gregorian to JD
 in order to produce a quantity that is specified in JDE, Julian
 centuries, Julian millennia, or Julian years, we should add the
-value of ∆T at that time. For years 2016-2026 (and probably several
+value of ∆T at that time. For years 2017-2026 (and probably several
 more after that), ∆T in nychthemera is 69/86400 = 23/28800, which
 works out to 0.00079861. Likewise, when converting back from our
 calculations, ∆T must be subtracted to report ordinary civil time.
@@ -95,6 +95,13 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * sidereal time & transformation of coordinates
 
-* generic cubic(A, B, C) and quadratic(A, B, C D) functions that generate
-  closures expecting as argument T (= Julian centuries) and that
-  both use Horner's method to compute their respective polynomials
+* generic cubic(A, B, C) and quadratic(A, B, C D) functions that
+  generate closures expecting as argument T (= Julian centuries)
+  and that both use Horner's method to compute their respective
+  polynomials (ETA: I just noticed that the solar mean longitude
+  by VSOP87, a term in the equation of time, is a quintic polynomial
+  of degree 5. So instead of having separate quadratic, cubic,
+  quartic, and quintic functions, perhaps a single variadic
+  horner-polynomial function that will produce closures with their
+  polynomial degree determined by the number of coefficient arguments
+  supplied.
