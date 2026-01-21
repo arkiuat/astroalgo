@@ -98,10 +98,47 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * generic cubic(A, B, C) and quadratic(A, B, C D) functions that
   generate closures expecting as argument T (= Julian centuries)
   and that both use Horner's method to compute their respective
-  polynomials (ETA: I just noticed that the solar mean longitude
-  by VSOP87, a term in the equation of time, is a quintic polynomial
-  of degree 5. So instead of having separate quadratic, cubic,
-  quartic, and quintic functions, perhaps a single variadic
-  horner-polynomial function that will produce closures with their
-  polynomial degree determined by the number of coefficient arguments
-  supplied.
+  polynomials 
+
+  quadratic has three parameters (coefficients)
+  cubic has four parameters
+  quartic has five parameters
+  quintic has six parameters
+
+  sub horner-quintic (Real $a, Real $b, Real $c, Real $d, Real $e, Real $f) {
+        sub (Real $x) {
+                $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f))))
+        }
+  }
+
+  sub horner-quartic (Real $a, Real $b, Real $c, Real $d, Real $e) {
+        sub (Real $x) {
+                $a + $x * ($b + $x * ($c + $x * ($d + $x * $e)))
+        }
+  }
+
+  sub horner-cubic (Real $a, Real $b, Real $c, Real $d) {
+        sub (Real $x) {
+                $a + $x * ($b + $x * ($c + $x * $d))
+        }
+  }
+
+  sub horner-quadratic (Real $a, Real $b, Real $c) {
+        sub (Real $x) {
+                $a + $x * ($b + $x * $c)
+        }
+  }
+
+  sub horner-linear (Real $a, Real $b) {
+        sub (Real $x) {
+                $a + $x * $b
+        }
+  }
+
+  sub solar-mean-longitude = horner-quintic( 280.4664567,
+                                          360007.6982779,
+                                               0.03032028,
+                                               1/  49931,
+                                              -1/  15300,
+                                              -1/2000000 );
+
