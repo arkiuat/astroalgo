@@ -6,25 +6,22 @@ Meeus 1998 *Astronomical Algorithms* 2nd ed.  (People may be
 used to seeing this cited as Meeus 1991, which is the date of
 the 1st ed.)
 
-Currently this project is on hold while I'm making some PRs to add
-functionality to the existing Math::Angle module.
-
 ## some peculiarities
 
 ### sign of geographic longitude
 
 Note that Meeus in particular feels that the longitude of the
 central meridian of a planet being observed should increase with
-time, even when we're talking about Earth which most of us never
-observe this way, and so refuses to follow the IAU's 1982 resolution
-bringing the sign of geographical longitude into accordance with
-geographer's practice.  For Meeus, W is + and E is -: a negative
-longitude is east of the prime meridian, and a positive longitude
-is west.  In all other usages of geographic longitude, the opposite
-is true (E+, W-).  If we are going to follow the convention, we
-can convert longitudes directly to and from timezone offsets without
-changing sign, but if we follow Meeus's usage, we will need to
-multiply by -1 in each direction.
+time, even when we're talking about Earth, which most of us never
+observe this way, and so he refuses to follow the IAU's 1982
+resolution bringing the sign of geographical longitude into
+accordance with geographer's practice. 
+
+For Meeus, W is + and E is -: a negative longitude is east of the
+prime meridian, and a positive longitude is west.
+
+In all other usages of geographic longitude, the opposite is true
+(E+, W-).
 
 ### avoiding the sign-of-longitude dispute
 
@@ -32,9 +29,10 @@ In general, we'll be relying on the Math::Angle module (after turns
 and H:M:S are added to it) for all angle-handling.  This module
 has the flexibility to deal with both Meeus's preferred assignment
 of signs for longitude (E- W+) and the IAU's preference (E+ W-).
-(This disagreement is just one reason why I avoid signed longitudes
-and internally always represent any longitude as a positive angle
-in range [0..2π).)
+It would be nice if our convention of using only unsigned longitudes
+in range [0..2π) allowed us to sidestep this disagreement, but
+unfortunately it reverses the direction of increase and is not
+limited to the signed/unsigned distinction.
 
 ### turns are preferred unit for hour-angle, longitude, and similar
 
@@ -44,7 +42,38 @@ angle for longitudes and times-of-day (in JD representation),
 because when this format is used for both, longitude may be directly
 added to or subtracted from the time-of-day as a local-time
 correction without any modification to either datum.  This applies
-both to sidereal and to mean solar time.
+both to sidereal and to mean solar time. The dispute over the
+convention discussed above controls whether we add when converting
+from prime-meridian time to local time and subtract when converting
+from local to prime-meridian (the geographic convention), or do the
+opposite (Meeus's convention).
+
+## other conventions
+
+Meeus uses TD to represent both TT and TDB, not distinguishing
+these two, since they never differ by more than 1.6 ms.  Meeus
+does make the following distinction: JD is the UT1 count in natural
+(variable-length) nycthemera, but JDE is the TD count in fixed
+nycthemera of exactly 86400 s (SI) each.
+
+JDE stands for "Julian day - Ephemeris", as in Ephemeris Time, which
+is what we used to call TT. For the difference between UT1 and TT,
+∆T tables need consulting: currently (since 2017) ∆T ~ 69 s
+
+The expressions Julian year, Julian century, Julian millennium all
+refer to multiples of a standardized year of exactly 365.25 days
+of exactly 86400 seconds each. Whenever time is given in any of
+these units, it is always understood to be TD that is given, not
+UT1 nor UTC.
+
+This implies that whenever we are converting from Gregorian to JD
+in order to produce a quantity that is specified in JDE, Julian
+centuries, Julian millennia, or Julian years, we should add the
+value of ∆T at that time. For years 2016-2026 (and probably several
+more after that), ∆T in nychthemera is 69/86400 = 23/28800, which
+works out to 0.00079861. Likewise, when converting back from our
+calculations, ∆T must be subtracted to report ordinary civil time.
+
 
 ## current todos
 

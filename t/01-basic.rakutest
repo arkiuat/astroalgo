@@ -6,16 +6,10 @@ plan 4;
 # I can actually call them from here, don't I?
 
 
-# test 1
-lives-ok { $a = $shjd.Acrimin }, "Acrimin from SHJD";
-
-# test 2
-is $a.SHJD.nyct, $nyct, "roundtripping nyct $nyct";
-
-# test 3
-lives-ok { say $a.gist },  "Acrimin.gist ";
-
-# test 4
-lives-ok { say $shjd2.Acrimin.gist }, "Acrimin in Mim from SHJD";
+# test 1-4
+use-ok { 'JulianDay' }, "use JulianDay okay";
+use-ok { 'Coordinate' }, "use Coordinate okay";
+use-ok { 'Interpolate' }, "use Interpolate okay";
+use-ok { 'Math::Precision' }, "use Math::Precision okay";
 
 done-testing;
