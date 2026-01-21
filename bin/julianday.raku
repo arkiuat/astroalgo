@@ -1,159 +1,129 @@
 #!/usr/bin/env raku
-# JD routines -- just for comparison, as Raku already implements these for us
+use lib $?FILE.IO.parent(2).absolute;   # NOT for distributed code
+use JulianDay;
+
+my %*SUB-MAIN-OPTS =
+  :named-anywhere,             # allow named variables at any location
+  :bundling,                   # allow bundling of named arguments
+;
+
+# multi MAIN( *@args, *%args ) { .say for @args; .say for %args.pairs; }
+
+multi MAIN( IntStr $year,
+            IntStr $month  = <1>,
+            IntStr $day    = <1>,
+            IntStr $hour   = <0>,
+            IntStr $minute = <0>,
+            IntStr $second = <0>,
+            Bool  :$neg    = False,     #= negative year (BCE date)
+) {
+    my Long $long  .= new: $reflong;
+    my Long $long0 .= new: 0;
+    my Str @output = ($o // 'jgstap').comb;
+    all(@output) eq any(<j g s t a p>) or die "unknown output calendar";
+    unless @dates { @dates.push: DateTime.now.utc.julian-date }
+    for @dates -> $nyct {
+        my SHJD $shjd .= new: :$nyct, :long($long0);
+        $shjd .= at-longitude: $long;
+        if @output.any eq <a p>.any {
+            with $shjd {
+                $ldom =  .gregorian.day-of-month - .Acrimin.doq;
+            }
+        }
+        put print-dates($shjd, @output, :$k).join(' ');
+    }
+}
+
+sub print-dates( SHJD $j, @c, Bool :$l, Bool :$k ) {
+    my @d;
+    push @d, $j.gist(:$l) if @c.any eq 'j';
+    push @d, $j.gregorian.Str if @c.any eq 'g';
+    push @d, $j.Acrimin.gist(:$l :packed) if @c.any eq 'p';
+    push @d, $j.Acrimin.gist(:$l :$k) if @c.any eq 'a';
+    with $ldom { push @d, "(convaddend $ldom)" }
+    push @d, $j.Tropical.gist(:$l) if @c.any eq 't';
+    push @d, $j.Sidereal.gist(:$l) if @c.any eq 's';
+    return @d;
+}
+
+=begin comment
+#        with $long {
+#            printf "%s\t(%s)\t%7.5f alt-prime radians\n",
+#                $_.dms-gist,
+#                $_.hms-gist,
+#                ( $_.ref - (-169/360)%1 ) * 2 * pi
+#        }
+
+I removed the above code from the for@dates->$nyct loop, but
+before I did I had written the following comment about it:
+
+    As for "alt-prime" yes, we're using a different prime meridian
+    with radians (namely 169 degrees W, which is also our IDL, if
+    that can even work, otherwise I'll abandon this idea again).
+    I had decided against doing anything with this until after the
+    rest of the system was well-established, but it occurred that
+    limiting its use to radians (unlikely to ever be used much with
+    the standard prime-meridian/IDL system) was the way to go if I
+    were to do it at all.
+
+These are other old weird comments unrelated to the above.
+
+    Notice the trick we use to get Local Mean Solar Time: we
+    always take the current time in .utc and treat is as at
+    longitude 0, and then use the .at-longitude method get
+    correct LMST.  Not sure how we can (but probably should)
+    build this into the module invisibly, but that'll come
+    later.
+
+    skeltrop was giving a date which is one higher than what
+    I had thought the current skeltrop date to be.  This was
+    noticeable because it was also happening to my birthday
+    (13:32 instead of 13:33).  However, I think this was because
+    I forgot to subtract 0.5 in SHJD.Tropical and add it back
+    in in Tropical.SHJD, but that's fixed now, and my birthdatetime
+    is coming up as 202:13:31.522 @7591
+
+=end comment
+
+# some other possibilities for longitude beside the default 74096
 #
-# The subroutine header references are 
-# formula number and page number in Meeus 1998. 
-# Everything in this file is from Chapter 7, Julian Day
-
-=begin comment
-Meeus makes the following distinction:
-JD is the UT1 count in natural (variable-length) nycthemera
-JDE is the TT (or TDB) count in fixed nycthemera of exactly 86400 s (SI) each
-
-(So expressions in Julian centuries will correspond to JDE, not JD.)
-JDE stands for "Julian day - Ephemeris", as in Ephemeris Time, which
-is what we used to call TT. For the difference between UT1 and TT, 
-∆T tables need consulting: currently ∆T ~ 69 s
-
-In the algorithms as written out in the book 
-* INT is interpreted as equivalent to .floor (however, the algorithms
-  given do not apply INT to any negative numbers, so we can't actually make 
-  any use of this stipulation).
-* In the year argument, use 0 for 1 BCE, use -1 for 2 BCE, etc.
-
-=end comment
-
-#| 7.1  (p 61)  Not valid for years before -4712 (=4713 BCE)
-#| we use 30.6 because the 30.6001 is not necessary in Raku
-sub jd( Int  $year  is copy,
-	Int  $month is copy,
-	Real $daytod,		#= $day + tod($h, $m, $s)
---> Real ) {
-	if $year < -4712 { die "JD algorithm invalid before 4713 BCE" }
-	if $month < 3 {
-		$year--;
-		$month += 12;
-	}
-	my ($A, $B) = ($year/100).floor, 0;
-	unless julian-calendar($year, $month, $daytod) {
-		$B = 2 - $A + ($A/4).floor;
-	}
- 
-	  (365.25 * ($year  + 4716)).floor
-	+ ( 30.6  * ($month +    1)).floor
-	+            $daytod
-	+            $B
-	-            1524.5
-}
-
-sub tod( Int $hour, Int $minute, Real $second --> Real ) { 
-	((($second/60) + $minute)/60 + $hour)/24
-}
-
-#| According to the specification on p. 59 of the book, no dates are 
-#| ever recorded as 1582-10-05 nor 1582-10-14, nor any of the days 
-#| between the two. Ephemerides that cover the 16th c. CE are 
-#| expected to normalize accordingly.
-sub julian-calendar(Int $year, Int $month, Real $daytod --> Bool) {
-	$year < 1582 or
-	($year == 1582 and $month < 10) or
-	($year == 1582 and $month == 10 and $daytod < 15)
-#	($year == 1582 and $month == 10 and $daytod <  5)
-} 
-
-#| just a small factor, but shows up a lot
-#sub aplusb(@val) { [+] first-diffs(@val) }
-
-#| 3.3  (p 24)
-#sub interpolate3($factor, @val) {
-#	# need to error-check: make sure @val.elems == 3
-#	my $nc = $factor * second-diffs(@val)[0];
-#	@val[1] + ($factor / 2) * (aplusb(@val) + $nc);
-#}
-
-#| 3.4  (p 25)
-#sub extremum-value3(@val) {
-#	# need to error-check: make sure @val.elems == 3
-#	@val[1] - aplusb(@val)**2 / (8 * second-diffs(@val)[0]);
-#}
-
-#| 3.5  (p 25)
-#sub extremum-argument3(@val) {
-#	# need to error-check: make sure @val.elems == 3
-#	- aplusb(@val) / (2 * second-diffs(@val)[0])
-#}
-
-#| 3.6  (p 26)  This one needs to be iterated.
-#sub zero-value3($n, @val) {
-#	# need to error-check: make sure @val.elems == 3
-#	-2 * @val[1] / ( aplusb(@val) + second-diffs(@val) * $n)
-#}
-#sub iter-zero-value3($n, @val) {
-#	# we're supposed to iterate until "the value for n no longer varies"
-#	# so this recursive scheme is NOT the implementation we want
-#	# XXX  bug, unfinished, not working yet, etc
-#	do given $n {
-#		when 0  { zero-value3(0) }
-#		when 1  { zero-value3(zero-value3(0)) }
-#		default { zero-value3(zero-value($n-1)) }
-#	}
-#}
+# 6597  : Sutro Baths / Great Hwy (in SF)
+# 660344: Julia St (narrow north-south lot)
+# 6613  : peak of Mt Diablo
+# 76524 : dado's place on Jefferson
+# 78260 : 8 Acornbrook Ln
+# 78261 : mouth of Acornbrook Ln
+# 78879 : D's place
+#
+# Or more generally:
+#
+# 569: westernmost islands of French Polynesia (just for comparison)
+# 628: easternmost islands of French Polynesia (just for comparison)
+# 660: Bay Area lat 15
+# 741: Twin Cities lat 13
+# 755: Elgin
+# 756: O'Hare
+# 757: the Loop and U of C
+# 759: La Porte
+# 764: IN/OH border
+# 765: Cincinnati
+# 766: Terrace Park
+# 78 : Becca's neighborhood
+# 79 : D's neighborhood
+#
+# and more locally
+    # 74055 : Isilon
+    # 74075 : 3737 Broadway
+    # 74084 : Humboldt Av
+    # 74086 : Bryant Av
+    # 74093 : Park Av
+    # 74104 : the cottage
+    # 74108 : the river at Lake/Marshall
 
 
+# 660: Bay Area (660 @15)
+# 741: Twin Cities (741 @13)
+# 755: Elgin  (755 @14)
+# 765: Cincinnati (765 @14)
 
-###
-# put the following bits in /t as .rakutest files
-# (do this when you move the sub definitions into /lib)
-###
-.say for ' ', "test jd";
-
-#| p. 61, values are 1957-10-04.81 (time of launch, Sputnik 1)
-#|                    333-01-27, 12 noon
-say (jd(1957, 10, 4.81), jd(333, 1, 27 + tod(12, 0, 0)));
-#| and just to double-check
-my $h = 0.81 * 24;
-my $m = ($h - $h.floor) * 60;
-my $s = ($m - $m.floor) * 60;
-for $h, $m { $_ .= floor }
-say (DateTime.new(1957, 10,  4, $h, $m, $s).julian-date,
-     DateTime.new( 333,  1, 27, 12,  0,  0).julian-date);
-
-=begin comment
-ours prints out 2436116.31 and 1842713
-which is an exact match to what Meeus prints on p. 61, except that he adds 
-a .0 to the second one, which we should but we're not tracking precision yet
-
-Eight further pieces of test data are given on p. 62, which we should
-certainly put into a .rakutest file
-
-I'm glad I added the double-check though, because Raku's built-in
-julian-date method is off by one from the result for the year 333.
-So where's the bug?  There is no bug: the way I've set things up here,
-DateTime.julian-date is interpreting a retroleptic Gregorian, while
-Meeus's jd() is interpreting a Julian calendar date.
-=end comment
-
-printf "%f\n%f\n", jd(333, 1, 27 + tod(12, 0, 1)), 
-	DateTime.new( 333, 1, 27, 12,  0,  1).julian-date;
-		   
-
-
-
-
-#.say for ' ', "test extremum-value3 and extremum-argument3";
-
-#| p. 25, values are Sun-Mars distances in AU, for May 12, 16, & 20.
-my Rat @data3_5 = 1.3814294, 1.3812213, 1.3812453;  
-#.say for extremum-value3(@data3_5), extremum-argument3(@data3_5);
-
-
-=begin comment
-We want time of passage through perihelion, and distance at perihelion.
-Meeus p. 25 gives 1.3812030       and 0.39660
-  above output is 1.3812030466555 and 0.396596; 
-
-AGAIN, we need proper sigfig handling, but the basic implementation
-seems to work.
-
-=end comment
-
+# vi: expandtab shiftwidth=4
