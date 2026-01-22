@@ -3,32 +3,32 @@ unit module Math::Horner:ver<0.1.0>:auth<codeberg:arkiuat>;
 # each of these returns a function to compute a polynomial with the given
 # coefficients using Horner's method (Meeus 1998, ch 1, p 11)
 
-sub horner-quintic ($a, $b, $c, $d, $e, $f) {
+sub horner-quintic ($a, $b, $c, $d, $e, $f) is export {
         sub ($x) {
                 $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f))))
         }
 }
 
-sub horner-quartic ($a, $b, $c, $d, $e) {
+sub horner-quartic ($a, $b, $c, $d, $e) is export {
         sub ($x) {
                 $a + $x * ($b + $x * ($c + $x * ($d + $x * $e)))
         }
 }
 
-sub horner-cubic ($a, $b, $c, $d) {
+sub horner-cubic ($a, $b, $c, $d) is export {
         sub ($x) {
                 $a + $x * ($b + $x * ($c + $x * $d))
         }
 }
 
-sub horner-quadratic ($a, $b, $c) {
+sub horner-quadratic ($a, $b, $c) is export {
         sub ($x) {
                 $a + $x * ($b + $x * $c)
         }
 }
 
 #| this last one is probably overkill, get rid of it if not used
-sub horner-linear ($a, $b) {
+sub horner-linear ($a, $b) is export {
         sub ($x) {
                 $a + $x * $b
         }

@@ -3,9 +3,11 @@ use Math::Angle;
 # Transformation of Coordinates, chapter 13
 # subroutine header references are formula number and page number in Meeus 1998
 #
-# Need to keep in mind that eventually we want to use both Math::Precision and Math::Angle for most of these,
-# so don't code *too* much that will need to be completely reworked. Just provide a rough sketch for now,
-# and then go back and finish Math::Precision (you will have a better idea of how we'll need it to work then).
+# Need to keep in mind that eventually we want to use both Math::Precision and
+# Math::Angle for most of these, so don't code *too* much that will need to be
+# completely reworked. Just provide a rough sketch for now, and then go back
+# and finish Math::Precision (you will have a better idea of how we'll need it
+# to work then).
 
 my Math::Angle \ε .= new: 0;            # obliquity (equatorial/ecliptic)
 
