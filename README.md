@@ -6,6 +6,17 @@ Meeus 1998 *Astronomical Algorithms* 2nd ed.  (People may be
 used to seeing this cited as Meeus 1991, which is the date of
 the 1st ed.)
 
+## conventions
+
+### parameter names
+
+* $jc means TD in Julian centuries (JDE/36525)
+* $jy means TD in Julian years (JDE/365.25)
+* $jd means TD in Julian days (JDE)
+
+TD is Meeus's usual term for what used to be known as Ephemeris Time and is
+now officially known as Terrestrial Time (UT1 + 69 s since 2017 until...)
+
 ## some peculiarities
 
 ### sign of geographic longitude
@@ -98,47 +109,5 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * generic cubic(A, B, C) and quadratic(A, B, C D) functions that
   generate closures expecting as argument T (= Julian centuries)
   and that both use Horner's method to compute their respective
-  polynomials 
-
-  quadratic has three parameters (coefficients)
-  cubic has four parameters
-  quartic has five parameters
-  quintic has six parameters
-
-  sub horner-quintic (Real $a, Real $b, Real $c, Real $d, Real $e, Real $f) {
-        sub (Real $x) {
-                $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f))))
-        }
-  }
-
-  sub horner-quartic (Real $a, Real $b, Real $c, Real $d, Real $e) {
-        sub (Real $x) {
-                $a + $x * ($b + $x * ($c + $x * ($d + $x * $e)))
-        }
-  }
-
-  sub horner-cubic (Real $a, Real $b, Real $c, Real $d) {
-        sub (Real $x) {
-                $a + $x * ($b + $x * ($c + $x * $d))
-        }
-  }
-
-  sub horner-quadratic (Real $a, Real $b, Real $c) {
-        sub (Real $x) {
-                $a + $x * ($b + $x * $c)
-        }
-  }
-
-  sub horner-linear (Real $a, Real $b) {
-        sub (Real $x) {
-                $a + $x * $b
-        }
-  }
-
-  sub solar-mean-longitude = horner-quintic( 280.4664567,
-                                          360007.6982779,
-                                               0.03032028,
-                                               1/  49931,
-                                              -1/  15300,
-                                              -1/2000000 );
-
+  polynomials. See Math::Horner for implementation of this (still
+  need to write tests!).
