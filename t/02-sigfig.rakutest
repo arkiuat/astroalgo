@@ -1,6 +1,5 @@
 use Test;
 use Math::Precision;
-# don't "use lib" here: use -I (or RAKULIB= on command line) instead
 
 plan 18;
 

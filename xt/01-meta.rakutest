@@ -1,4 +1,5 @@
 use Test;
+
 plan 1;
 constant AUTHOR = ?%*ENV<AUTHOR_TESTING>;
 

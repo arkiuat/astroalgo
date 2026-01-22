@@ -1,15 +1,15 @@
 use Test;
 use Interpolate;
-# don't add "use lib 'lib'" here, use RAKULIB= on command line instead (or -I)
-plan 3; 
+
+plan 3;
 
 # test 1
 #| p. 24, values are Mars-Earth distances, in AU, for Nov 7, 8, & 9.
-my Rat @data3_2 = 0.884226, 0.877366, 0.870531;  #= 3.2 in Meeus 1998
 
-is-approx interpolate3(4.35/24, @data3_2), 
-	  0.876125, 
-	  "interpolate Earth-Mars distance";
+my Rat @data3_2 = 0.884226, 0.877366, 0.870531;  #= 3.2 in Meeus 1998
+is-approx interpolate3(4.35/24, @data3_2),
+          0.876125,
+          "interpolate Earth-Mars distance";
 
 =begin comment
 We want Nov 8 4:21 TT, so 4.35/24 is our factor
@@ -23,15 +23,15 @@ so we can try using Test::is instead of Test::is-approx
 
 # tests 2 & 3
 #| p. 25, values are Sun-Mars distances in AU, for May 12, 16, & 20.
-my Rat @data3_5 = 1.3814294, 1.3812213, 1.3812453;  
 
+my Rat @data3_5 = 1.3814294, 1.3812213, 1.3812453;
 is-approx extremum-value3(@data3_5),
-	  1.3812030,
-	  "interpolate Mars time of perihelion passage";
+          1.3812030,
+          "interpolate Mars time of perihelion passage";
 
 is-approx extremum-argument3(@data3_5),
-	  0.39660,
-	  "interpolate Mars distance at perihelion";
+          0.39660,
+          "interpolate Mars distance at perihelion";
 
 
 =begin comment

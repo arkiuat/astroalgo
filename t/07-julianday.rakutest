@@ -1,7 +1,6 @@
 use Test;
 use Date::Calendar::Julian;
-# don't add "use lib 'lib'" here, use RAKULIB= on command line instead (or -I)
-use JulianDay;
+use Astro::JulianDay;
 
 plan 5;
 

@@ -34,4 +34,10 @@ sub horner-linear ($a, $b) is export {
         }
 }
 
+#| polynomial-on-jc assumes that all horner polynomials return a result in
+#| degrees, which is almost always the case for those given in Meeus 1998
+sub polynomial-on-jc( $jc, &horner ) {
+        Math::Angle.new( :deg( &horner( $jc ) ) )
+}
+
 # vi: expandtab shiftwidth=8

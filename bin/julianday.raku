@@ -1,6 +1,6 @@
 #!/usr/bin/env raku
 use lib $?FILE.IO.parent(2).absolute;   # NOT for distributed code
-use JulianDay;
+use Astro::JulianDay;
 
 my %*SUB-MAIN-OPTS =
   :named-anywhere,             # allow named variables at any location

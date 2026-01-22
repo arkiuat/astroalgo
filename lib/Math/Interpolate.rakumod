@@ -1,4 +1,4 @@
-unit module Interpolate:ver<0.1.0>:auth<codeberg:arkiuat>;
+unit module Math::Interpolate:ver<0.1.0>:auth<codeberg:arkiuat>;
 # The subroutine header references are 
 # formula number and page number in Meeus 1998. 
 # Everything in this file is from Chapter 3, Interpolation
@@ -8,10 +8,10 @@ unit module Interpolate:ver<0.1.0>:auth<codeberg:arkiuat>;
 
 #| 3.1  (p 23)
 sub  first-diffs( @y --> List ) {
-	|@y.rotor( 2 => -1 ).map({ .[1] - .[0] })
+        |@y.rotor( 2 => -1 ).map({ .[1] - .[0] })
 }
 sub second-diffs( @y --> List ) { 
-	first-diffs(first-diffs(@y)) 
+        first-diffs(first-diffs(@y)) 
 }
 
 #| just a small factor, but shows up a lot
@@ -19,38 +19,38 @@ sub aplusb(@val) { [+] first-diffs(@val) }
 
 #| 3.3  (p 24)
 sub interpolate3($factor, @val) is export {
-	# need to error-check: make sure @val.elems == 3
-	my $nc = $factor * second-diffs(@val)[0];
-	@val[1] + ($factor / 2) * (aplusb(@val) + $nc);
+        # need to error-check: make sure @val.elems == 3
+        my $nc = $factor * second-diffs(@val)[0];
+        @val[1] + ($factor / 2) * (aplusb(@val) + $nc);
 }
 
 #| 3.4  (p 25)
 sub extremum-value3(@val) is export {
-	# need to error-check: make sure @val.elems == 3
-	@val[1] - aplusb(@val)**2 / (8 * second-diffs(@val)[0]);
+        # need to error-check: make sure @val.elems == 3
+        @val[1] - aplusb(@val)**2 / (8 * second-diffs(@val)[0]);
 }
 
 #| 3.5  (p 25)
 sub extremum-argument3(@val) is export {
-	# need to error-check: make sure @val.elems == 3
-	- aplusb(@val) / (2 * second-diffs(@val)[0])
+        # need to error-check: make sure @val.elems == 3
+        - aplusb(@val) / (2 * second-diffs(@val)[0])
 }
 
 =begin comment
 #| 3.6  (p 26)  This one needs to be iterated.
 sub zero-value3($n, @val) {
-	# need to error-check: make sure @val.elems == 3
-	-2 * @val[1] / ( aplusb(@val) + second-diffs(@val) * $n
+        # need to error-check: make sure @val.elems == 3
+        -2 * @val[1] / ( aplusb(@val) + second-diffs(@val) * $n
 }
 sub iter-zero-value3($n, @val) {
-	# we're supposed to iterate until "the value for n no longer varies"
-	# so this recursive scheme is NOT the implementation we want
-	# XXX  bug, unfinished, not working yet, etc
-	do given $n {
-		when 0  { zero-value3(0) }
-		when 1  { zero-value3(zero-value3(0)) }
-		default { zero-value3(zero-value($n-1)) }
-	}
+        # we're supposed to iterate until "the value for n no longer varies"
+        # so this recursive scheme is NOT the implementation we want
+        # XXX  bug, unfinished, not working yet, etc
+        do given $n {
+                when 0  { zero-value3(0) }
+                when 1  { zero-value3(zero-value3(0)) }
+                default { zero-value3(zero-value($n-1)) }
+        }
 }
 =end comment
 
@@ -61,3 +61,5 @@ sub iter-zero-value3($n, @val) {
 # back later if needed, but to do strict return-type checking,
 # we have to return an array, and that would interfere with
 # laziness which might come in handy someday.
+
+# vi: expandtab shiftwidth=8

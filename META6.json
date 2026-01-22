@@ -1,18 +1,21 @@
 {
-    "name" : "Ephemeris",
-    "description" : "Astronomical Algorithms, Meeus 1998",
+    "name" : "AstroAlgo",
+    "description" : "partial implementation of Astronomical Algorithms, Meeus 1998",
     "provides" : {
         "Math::Precision" : "lib/Math/Precision.rakumod",
-        "Interpolate" : "lib/Interpolate.rakumod",
-        "JulianDay" : "lib/JulianDay.rakumod"
+        "Math::Horner" : "lib/Math/Horner.rakumod",
+        "Math::Interpolate" : "lib/Math/Interpolate.rakumod",
+        "Astro::JulianDay" : "lib/Astro/JulianDay.rakumod"
+        "Astro::Coordinate" : "lib/Astro/Coordinate.rakumod"
+        "Astro::Sun" : "lib/Astro/Sun.rakumod"
     },
     "raku" : "6.d",
     "auth" : "codeberg:arkiuat",
-    "source-url" : "https://codeberg.org/arkiuat/meeus.git",
+    "source-url" : "https://codeberg.org/arkiuat/astronomalgo.git",
     "license" : "Artistic-2.0",
     "authors" : [ "Eric Forste <arkiuat@mm.st>" ],
     "tags": [
-      "astronomy", 
+      "astronomy",
       "ephemeris",
       "significant figures"
     ],

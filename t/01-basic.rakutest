@@ -1,15 +1,11 @@
 use Test;
-# don't add "use lib 'lib'" here, use RAKULIB= on command line instead (or -I)
+
 plan 4; 
 
-# HMM, I need to move the routines into library modules first so 
-# I can actually call them from here, don't I?
-
-
 # test 1-4
-use-ok { 'JulianDay' }, "use JulianDay okay";
-use-ok { 'Coordinate' }, "use Coordinate okay";
-use-ok { 'Interpolate' }, "use Interpolate okay";
-use-ok { 'Math::Precision' }, "use Math::Precision okay";
+use-ok {  'Math::Interpolate'},  'use Math::Interpolate okay';
+use-ok {  'Math::Precision'  },  'use Math::Precision okay';
+use-ok { 'Astro::JulianDay'  }, 'use Astro::JulianDay okay';
+use-ok { 'Astro::Coordinate' }, 'use Astro::Coordinate okay';
 
 done-testing;
