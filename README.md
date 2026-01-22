@@ -86,7 +86,9 @@ works out to 0.00079861. Likewise, when converting back from our
 calculations, ∆T must be subtracted to report ordinary civil time.
 
 
-## current todos
+## ToDos
+
+### current
 
 * working on code for correct handling of significant figures
   (i. e. eliminating false precision whereever possible) This
@@ -102,12 +104,20 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
-* adding turns and HMS to Math::Angle [DONE]
-
 * sidereal time & transformation of coordinates
 
-* generic cubic(A, B, C) and quadratic(A, B, C D) functions that
-  generate closures expecting as argument T (= Julian centuries)
-  and that both use Horner's method to compute their respective
-  polynomials. See Math::Horner for implementation of this (still
-  need to write tests!).
+* write tests for Math::Horner
+
+* move Astro::JulianDay content into Astro::Coordinates
+
+* add ∆T functions (both directions) to Astro::Coordinates, and add jde()
+
+* add functions to get DateTime back from jd and jde
+
+* write additional tests for jd() (more BCE years etc, dates in 1582, etc)
+
+### completed
+
+* adding turns and HMS to Math::Angle
+
+* Math::Horner (implementation only, no tests yet)
