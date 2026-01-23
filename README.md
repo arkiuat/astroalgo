@@ -106,8 +106,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * write tests for Math::Horner
 
-* move Astro::JulianDay content into Astro::Coordinates
-
 * add ∆T functions (both directions) to Astro::Coordinates, and add jde()
 
 * add functions to get DateTime back from jd and jde
@@ -129,6 +127,8 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   interpolation would be the most efficient implementation (namely,
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
+
+* move Astro::Time content into Astro::Coordinates
 
 ### completed
 

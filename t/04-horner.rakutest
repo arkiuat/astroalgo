@@ -1,0 +1,13 @@
+use Test;
+use Math::Horner;
+
+plan 1;
+
+my @coeff = 1, 2, 3, 4, 5, 6;
+my &sub1 = horner-quintic(|@coeff);
+my &sub2 = horner-polynomial(@coeff);
+is &sub2(2), &sub1(2), "Horner generic matches quintic";
+
+done-testing;
+
+# vi: expandtab shiftwidth=8

@@ -1,4 +1,4 @@
-unit module JulianDay:ver<0.1.0>:auth<codeberg:arkiuat>;
+unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>;
 # JD routines -- just for comparison, as Raku already implements these for us
 #
 # The subroutine header references are formula number and page number in

@@ -4,32 +4,43 @@ use Math::Angle;
 # each of these returns a function to compute a polynomial with the given
 # coefficients using Horner's method (Meeus 1998, ch 1, p 11)
 
-sub horner-quintic ($a, $b, $c, $d, $e, $f) is export {
+#| generic version to handle higher-degree polynomials than quintics
+sub horner-polynomial(@coeff) is export {
+        sub ($x) {
+                my $accum = @coeff.pop;
+                for @coeff.reverse {
+                        $accum *= $x;
+                        $accum += $_;
+                }
+                $accum
+        }
+}
+
+sub horner-quintic($a, $b, $c, $d, $e, $f) is export {
         sub ($x) {
                 $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f))))
         }
 }
 
-sub horner-quartic ($a, $b, $c, $d, $e) is export {
+sub horner-quartic($a, $b, $c, $d, $e) is export {
         sub ($x) {
                 $a + $x * ($b + $x * ($c + $x * ($d + $x * $e)))
         }
 }
 
-sub horner-cubic ($a, $b, $c, $d) is export {
+sub horner-cubic($a, $b, $c, $d) is export {
         sub ($x) {
                 $a + $x * ($b + $x * ($c + $x * $d))
         }
 }
 
-sub horner-quadratic ($a, $b, $c) is export {
+sub horner-quadratic($a, $b, $c) is export {
         sub ($x) {
                 $a + $x * ($b + $x * $c)
         }
 }
 
-#| this last one is probably overkill, get rid of it if not used
-sub horner-linear ($a, $b) is export {
+sub horner-linear($a, $b) is export {
         sub ($x) {
                 $a + $x * $b
         }
