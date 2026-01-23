@@ -36,8 +36,23 @@ sub horner-linear ($a, $b) is export {
 
 #| polynomial-on-jc assumes that all horner polynomials return a result in
 #| degrees, which is almost always the case for those given in Meeus 1998
-sub polynomial-on-jc( $jc, &horner ) {
+sub polynomial-on-jc( $jc,      #= Julian centuries, TD (JDE/36525), from appropriate epoch
+                      &horner   #= a return-val of one of the horner-* subs defined above
+--> Math::Angle ) is export {
         Math::Angle.new( :deg( &horner( $jc ) ) )
+}
+
+
+sub cubic-on-jc( $jc, $a, $b, $c, $d --> Math::Angle ) is export {
+        Math::Angle.new(:deg(
+                &(horner-cubic($a, $b, $c, $d))( $jc )
+        ))
+}
+
+sub linear-on-jc( $jc, $a, $b --> Math::Angle ) is export {
+        Math::Angle.new(:deg(
+                &(horner-linear($a, $b))( $jc )
+        ))
 }
 
 # vi: expandtab shiftwidth=8

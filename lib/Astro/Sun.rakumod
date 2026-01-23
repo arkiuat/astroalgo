@@ -2,8 +2,8 @@ unit module Astro::Sun:ver<0.1.0>:auth<codeberg:arkiuat>;
 use Math::Angle;
 use Math::Horner;
 
-# used to obtain equation of time
-sub sun-mean-longitude( $jc ) is export {
+# used to obtain equation of time, call as Astro::Sun::mean-longitude
+our sub mean-longitude( $jc ) {
         polynomial-on-jc( $jc, horner-quintic(
                                         280.4664567,
                                      360007.6982779,

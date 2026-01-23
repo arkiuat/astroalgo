@@ -1,21 +1,29 @@
 # implementations of astronomical algorithms
 
-This is an attempt to produce a usable Raku library of implementations
-of the various algorithms and data structures documented in Jean
-Meeus 1998 *Astronomical Algorithms* 2nd ed.  (People may be
-used to seeing this cited as Meeus 1991, which is the date of
-the 1st ed.)
+ASTROALGO IS AN INCOMPLETE WORK IN PROGRESS.
+
+AstroAlgo is an attempt to produce a usable Raku library of
+implementations of the various algorithms and data structures
+documented in Jean Meeus 1998 *Astronomical Algorithms* 2nd ed.
+(People may be used to seeing this cited as Meeus 1991, which is
+the date of the 1st ed.)
 
 ## conventions
 
 ### parameter names
 
-* $jc means TD in Julian centuries (JDE/36525)
-* $jy means TD in Julian years (JDE/365.25)
 * $jd means TD in Julian days (JDE)
+* $jy means TD in Julian years (JDE/365.25)
+* $jc means TD in Julian centuries (JDE/36525)
+* $jm means TD in Julian millennia (JDE/36525000)
 
-TD is Meeus's usual term for what used to be known as Ephemeris Time and is
-now officially known as Terrestrial Time (UT1 + 69 s since 2017 until...)
+JDE is the Julian Day in TD, and TD is Meeus's usual term for what
+used to be known as Ephemeris Time and is now officially known as
+Terrestrial Time (UT1 + 69 s since 2017 until sometime currently
+in the future).
+
+Furthermore, these are all specified from an appropriate epoch,
+usually J2000.0 == JDE 2451545.0
 
 ## some peculiarities
 
@@ -26,24 +34,23 @@ central meridian of a planet being observed should increase with
 time, even when we're talking about Earth, which most of us never
 observe this way, and so he refuses to follow the IAU's 1982
 resolution bringing the sign of geographical longitude into
-accordance with geographer's practice. 
+accordance with geographer's practice.
 
 For Meeus, W is + and E is -: a negative longitude is east of the
 prime meridian, and a positive longitude is west.
 
-In all other usages of geographic longitude, the opposite is true
-(E+, W-).
+In most other current usages of geographic longitude, the opposite
+is true (E+, W-).
 
 ### avoiding the sign-of-longitude dispute
 
-In general, we'll be relying on the Math::Angle module (after turns
-and H:M:S are added to it) for all angle-handling.  This module
-has the flexibility to deal with both Meeus's preferred assignment
-of signs for longitude (E- W+) and the IAU's preference (E+ W-).
-It would be nice if our convention of using only unsigned longitudes
-in range [0..2π) allowed us to sidestep this disagreement, but
-unfortunately it reverses the direction of increase and is not
-limited to the signed/unsigned distinction.
+In general, we'll be relying on the Math::Angle module for all
+angle-handling.  This module has the flexibility to deal with both
+Meeus's preferred assignment of signs for longitude (E- W+) and
+the IAU's preference (E+ W-).  Personally, I prefer to use only
+unsigned longitudes in range [0..2π) but this does not allow us
+to sidestep this disagreement, because the direction of increase
+is reversed regardless of unsignedness.
 
 ### turns are preferred unit for hour-angle, longitude, and similar
 
@@ -58,6 +65,13 @@ convention discussed above controls whether we add when converting
 from prime-meridian time to local time and subtract when converting
 from local to prime-meridian (the geographic convention), or do the
 opposite (Meeus's convention).
+
+Regardless of my preferences, the many coefficients given in Meeus's
+book are all calibrated to produce angles measured in degrees, so
+we're stuck with computing in that form, even though we'd prefer
+turns and radians only.  Math::Angle stores all angles internally
+as radians and readily produces output in any of radian, turn,
+degree, HMS, decimal hour, or grad.
 
 ## other conventions
 
