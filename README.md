@@ -104,6 +104,18 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* write tests for Math::Horner
+
+* move Astro::JulianDay content into Astro::Coordinates
+
+* add ∆T functions (both directions) to Astro::Coordinates, and add jde()
+
+* add functions to get DateTime back from jd and jde
+
+* write additional tests for jd() (more BCE years etc, dates in 1582, etc)
+
+* sidereal time & transformation of coordinates
+
 * working on code for correct handling of significant figures
   (i. e. eliminating false precision whereever possible) This
   is supposed to end up living under Math::Precision and will
@@ -118,20 +130,9 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
-* sidereal time & transformation of coordinates
-
-* write tests for Math::Horner
-
-* move Astro::JulianDay content into Astro::Coordinates
-
-* add ∆T functions (both directions) to Astro::Coordinates, and add jde()
-
-* add functions to get DateTime back from jd and jde
-
-* write additional tests for jd() (more BCE years etc, dates in 1582, etc)
-
 ### completed
 
 * adding turns and HMS to Math::Angle
 
 * Math::Horner (implementation only, no tests yet)
+

@@ -18,9 +18,9 @@ my Math::Angle \θ0 .= new: 0;           # local sidereal time at prime meridian
 my Math::Angle \θ .= new: 0;            # local sidereal time
 
 # these are dependent on local time and observer's location
-has Math::Angle \H .= new: 0;           # local hour angle, measured westward from south
-has Math::Angle \h .= new: 0;           # altitude
-has Math::Angle \A .= new: 0;           # azimuth, measured westward from south like hour angle
+my Math::Angle \H .= new: 0;           # local hour angle, measured westward from south
+my Math::Angle \h .= new: 0;           # altitude
+my Math::Angle \A .= new: 0;           # azimuth, measured westward from south like hour angle
 
 
 #| The coordinates in this class are independent of particular location of observer.
@@ -78,7 +78,7 @@ class ObjCoordinate {
 
         #| horizontal coordinates: azimuth and altitude (p 93)
         method horizontal( Math::Angle \φ,      #= geographic latitude
-                           Math::Angle \θ       #= local sidereal time
+                           Math::Angle \θ,      #= local sidereal time
                            Bool :$azi-from-north = False,
         --> List ) {
                 do with self.hour-angle(θ) {
