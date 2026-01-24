@@ -36,6 +36,8 @@ sub true-obliquity-cubic( $jc --> Math::Angle ) is export {
 #my constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :23deg, :26min, :sec(21.448) );
 constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :23deg, :26min, :sec(21.448) );
 
+=begin comment 
+# REIMPLEMENTING THESE TWO FROM SCRATCH TO FIND BUG
 sub equator-ecliptic-mean-obliquity-cubic( $jc,
                                           :$force = False
 --> Math::Angle ) is export {
@@ -55,6 +57,7 @@ sub equator-ecliptic-mean-obliquity-cubic( $jc,
 }
 
 #| The time parameter here is *NOT* Julian centuries, but 1/100 of that
+#| !!!XXX BEFORE DELETING, TEST THIS AGAIN NOW THAT WE'VE SUPPLIED THE MISSING TERM
 sub equator-ecliptic-mean-obliquity( $jmyr,
                                     :$force = False
 --> Math::Angle ) is export {
@@ -65,6 +68,7 @@ sub equator-ecliptic-mean-obliquity( $jmyr,
 #       angle-polynomial( $jmyr, 'sec', horner-polynomial([
         angle-polynomial( $jmyr, 'deg', horner-polynomial([
                                                 MEAN-OBLIQUITY-BASIS.deg,
+                                               -4890.93, # we were also missing this entire term!!
                                                   -1.55,
                                                 1999.25,
                                                  -51.38,
@@ -75,6 +79,44 @@ sub equator-ecliptic-mean-obliquity( $jmyr,
                                                    5.79,
                                                    2.45
         ]))
+}
+=end comment
+
+# remember to re-add the error checking from the commented-out code above
+# before you delete it
+
+#| for these two, we can't use the horner-function generator because here the
+#| constant term is in degrees but remaining coefficients are in arcseconds/JC.
+#| ONCE WE GET THIS PASSING TESTS, then we might want to try again with
+#| expressing the constant term in arcseconds (.deg * 3600)
+sub equator-ecliptic-mean-obliquity-cubic( $jc --> Math::Angle ) is export {
+        MEAN-OBLIQUITY-BASIS + Math::Angle.new(:sec(
+                $jc * ( -46.8150 + $jc * ( 0.00059 + $jc * 0.001813 ) )
+        ))
+}
+
+#| Lasker's mean-obliquity formula (22.3 in Meeus) is a polynomial of degree 10
+#| so has 11 coefficients total: the constant term in degrees and the remaining
+#| terms in arcseconds/JMyr
+sub equator-ecliptic-mean-obliquity( $jmyr --> Math::Angle ) is export {
+        my @coeff = [  -4890.93,
+                          -1.55,
+                        1999.25,
+                         -51.38,
+                        -249.67,
+                         -39.05,
+                           7.12,
+                          27.87,
+                           5.79,
+                           2.45 ];
+        my $arcsec = 0;
+        for @coeff.reverse {
+                $arcsec += $_;
+                $arcsec *= $jmyr;
+        }
+        MEAN-OBLIQUITY-BASIS + Math::Angle.new(:sec( $arcsec ));
+
+
 }
 
 ###### NUTATION ################################################################

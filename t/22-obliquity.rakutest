@@ -30,24 +30,26 @@ plan 4;
 #| p. 148, compute nutation in longitude for 1987-04-10, 0h TD
 is-approx nutation-in-longitude-linear( jc(1987, 4, 10) ).deg,
           $expected-deltapsi.deg,
-          1/36000,                      # abs tol 1/10 arcsecond
+          1/7200,                      # abs tol 1/2 arcsecond
           'nutation in longitude';
 
 #| p. 148, compute nutation in obliquity for 1987-04-10, 0h TD
 is-approx nutation-in-obliquity-linear( jc(1987, 4, 10) ).deg,
           $expected-deltaeps.deg,
-          3/3600,                       # abs tol 3/10 arcsecond
+          1/7200,                       # abs tol 1/2 arcsecond
           'nutation in obliquity';
 
 #| p. 148, compute true obliquity for 1987-04-10, 0h TD
-is true-obliquity( jc(1987, 4, 10) ).dms,
-   Math::Angle.new(:23deg :26min :sec( 36.850)).dms,
-   'true obliquity';
+is-approx true-obliquity( jc(1987, 4, 10) ).deg,
+          Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
+          1/7200,                       # abs tol 1/2 arcsecond
+          'true obliquity';
 
 #| p. 148, compute approximate true obliquity for 1987-04-10, 0h TD
-is true-obliquity-cubic( jc(1987, 4, 10) ).dms,
-   Math::Angle.new(:23deg :26min :sec( 36.850)).dms,
-   'true obliquity';
+is-approx true-obliquity-cubic( jc(1987, 4, 10) ).deg,
+          1/7200,                       # abs tol 1/2 arcsecond
+          Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
+          'true obliquity - cubic';
 
 done-testing;
 

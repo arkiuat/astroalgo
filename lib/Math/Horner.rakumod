@@ -6,10 +6,10 @@ use Math::Angle;
 
 # Examples:
 #
-# horner-polynomial( [$a, $b, $c, $d, $e, $f] )        returns the function
+# horner-polynomial( [$a, $b, $c, $d, $e, $f] )        returns the quintic function
 # sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f)))) }
 #
-# horner-polynomial( [$a, $b, $c] )         returns the function
+# horner-polynomial( [$a, $b, $c] )         returns the quadratic function
 # sub ($x) { $a + $x * ($b + $x * $c) }
 
 #| generic version to handle higher-degree polynomials than quintics
