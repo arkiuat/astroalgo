@@ -1,4 +1,4 @@
-unit class Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>;
+unit class Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 
 # ALSO NEED TO THINK ABOUT HOW WE CAN USE THIS WITH MATH::ANGLE
 # maybe make it a role?

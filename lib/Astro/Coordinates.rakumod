@@ -1,4 +1,4 @@
-unit module Astro::Coordinates:ver<0.1.0>:auth<codeberg:arkiuat>;
+unit module Astro::Coordinates:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 # Transformation of Coordinates, chapter 13
 # subroutine header references are formula number and page number in Meeus 1998

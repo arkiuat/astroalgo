@@ -1,4 +1,4 @@
-unit module Math::Horner:ver<0.1.0>:auth<codeberg:arkiuat>;
+unit module Math::Horner:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 
 # each of these horner-* subs returns a function to compute a polynomial with the given

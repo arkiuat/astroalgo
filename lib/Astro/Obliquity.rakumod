@@ -1,4 +1,4 @@
-unit module Astro::Obliquity:ver<0.1.0>:auth<codeberg:arkiuat>;
+unit module Astro::Obliquity:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
 # functions for computing obliquity, nutation in obliquity, and nutation in celestial longitude
