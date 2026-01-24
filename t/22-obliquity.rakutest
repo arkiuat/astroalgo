@@ -1,0 +1,54 @@
+use Test;
+use Astro::Time;
+use Astro::Obliquity;
+use Math::Angle;
+
+# Meeus specifies 1987-04-10 at 0h TD
+# Δ T at this time was about 55.4 s, so I'm guessing this means
+# UT 1986-04-09t23:59:04.6
+# and not
+# UT 1986-04-10t11:59:04.6
+
+my $expected-deltapsi = Math::Angle.new(:sec(-3.788));
+my $expected-deltaeps = Math::Angle.new(:sec( 9.433));
+
+with jd(1987, 4, 10) {
+        say $_;
+        my $jc = ($_ - Astro::Time::J2000) / 36525;
+        my $deltapsi = nutation-in-longitude-linear($jc);
+        my $deltaeps = nutation-in-obliquity-linear($jc);
+
+        say $jc,#"\t", Astro::Obliquity::MEAN-OBLIQUITY-BASIS.dms,
+                 "\t", true-obliquity($jc).dms,
+                 "\t", true-obliquity-cubic($jc).dms,
+#                "\t", Math::Angle.new(:rad($deltapsi.rad - $expected-deltapsi.rad)).dms,
+#                "\t", Math::Angle.new(:rad($deltaeps.rad - $expected-deltaeps.rad)).dms,
+}
+
+plan 4;
+
+#| p. 148, compute nutation in longitude for 1987-04-10, 0h TD
+is-approx nutation-in-longitude-linear( jc(1987, 4, 10) ).deg,
+          $expected-deltapsi.deg,
+          1/36000,                      # abs tol 1/10 arcsecond
+          'nutation in longitude';
+
+#| p. 148, compute nutation in obliquity for 1987-04-10, 0h TD
+is-approx nutation-in-obliquity-linear( jc(1987, 4, 10) ).deg,
+          $expected-deltaeps.deg,
+          3/3600,                       # abs tol 3/10 arcsecond
+          'nutation in obliquity';
+
+#| p. 148, compute true obliquity for 1987-04-10, 0h TD
+is true-obliquity( jc(1987, 4, 10) ).dms,
+   Math::Angle.new(:23deg :26min :sec( 36.850)).dms,
+   'true obliquity';
+
+#| p. 148, compute approximate true obliquity for 1987-04-10, 0h TD
+is true-obliquity-cubic( jc(1987, 4, 10) ).dms,
+   Math::Angle.new(:23deg :26min :sec( 36.850)).dms,
+   'true obliquity';
+
+done-testing;
+
+# vi: expandtab shiftwidth=8

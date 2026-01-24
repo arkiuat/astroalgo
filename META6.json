@@ -5,7 +5,8 @@
         "Math::Precision" : "lib/Math/Precision.rakumod",
         "Math::Horner" : "lib/Math/Horner.rakumod",
         "Math::Interpolate" : "lib/Math/Interpolate.rakumod",
-        "Astro::JulianDay" : "lib/Astro/JulianDay.rakumod",
+        "Astro::Time" : "lib/Astro/Time.rakumod",
+        "Astro::Obliquity" : "lib/Astro/Obliquity.rakumod",
         "Astro::Coordinates" : "lib/Astro/Coordinates.rakumod",
         "Astro::Sun" : "lib/Astro/Sun.rakumod"
     },

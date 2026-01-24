@@ -34,7 +34,9 @@ In the algorithm as written out in the book
 
 =end comment
 
-#| 7.1  (p 61)
+constant J2000 := 2451545.0;
+
+#| 7.1  (p 61)  probably want to subtract J2000 from this too
 sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
         Real $hour = 0,     Real $minute = 0,        Real $second = 0
 --> Real ) is export {
@@ -56,6 +58,18 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
         + ((($second/60) + $minute)/60 + $hour)/24
         + $gregorian-adjustment
         - 1524.5
+}
+
+sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
+        ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 36525
+}
+
+sub jmil( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
+        ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 365250
+}
+
+sub jmyr( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
+        ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 3652500
 }
 
 #| day of week (p 65)

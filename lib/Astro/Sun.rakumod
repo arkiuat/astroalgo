@@ -4,7 +4,7 @@ use Math::Horner;
 
 # used to obtain equation of time, call as Astro::Sun::mean-longitude
 our sub mean-longitude( $jc ) {
-        polynomial-on-jc( $jc, horner-quintic(
+        angle-polynomial( $jc, horner-quintic(
                                         280.4664567,
                                      360007.6982779,
                                           0.03032028,

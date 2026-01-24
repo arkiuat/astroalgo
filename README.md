@@ -15,7 +15,8 @@ the date of the 1st ed.)
 * $jd means TD in Julian days (JDE)
 * $jy means TD in Julian years (JDE/365.25)
 * $jc means TD in Julian centuries (JDE/36525)
-* $jm means TD in Julian millennia (JDE/36525000)
+* $jmil means TD in Julian millennia (JDE/365250)
+* $jmyr means TD in Julian myriennia (ten thousand Julian years, JDE/3652500)
 
 JDE is the Julian Day in TD, and TD is Meeus's usual term for what
 used to be known as Ephemeris Time and is now officially known as
@@ -76,7 +77,7 @@ degree, HMS, decimal hour, or grad.
 ## other conventions
 
 Meeus uses TD to represent both TT and TDB, not distinguishing
-these two, since they never differ by more than 1.6 ms.  Meeus
+these two, since they never differ by more than 1.7 ms.  Meeus
 does make the following distinction: JD is the UT1 count in natural
 (variable-length) nycthemera, but JDE is the TD count in fixed
 nycthemera of exactly 86400 s (SI) each.
@@ -111,6 +112,12 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * add functions to get DateTime back from jd and jde
 
 * write additional tests for jd() (more BCE years etc, dates in 1582, etc)
+
+* add error checks to warn when near the edge of the range-of-precision, and to
+  fail when well outside of it (e. g. for equator-ecliptic-mean-obliquity-cubic,
+  warn when more than 2000 years away from the epoch, and fail when more than 4000
+  years away from the epoch). Provide a :force option to quiet the warning and turn
+  the failure into a warning.
 
 * sidereal time & transformation of coordinates
 
