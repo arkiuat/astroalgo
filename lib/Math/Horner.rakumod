@@ -3,17 +3,17 @@ use Math::Angle;
 
 # each of these horner-* subs returns a function to compute a polynomial with the given
 # coefficients using Horner's method (Meeus 1998, ch 1, p 11)
-
 # Examples:
+#       horner-polynomial( [$a, $b, $c, $d, $e, $f] )
+# returns the quintic function
+#       sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f)))) }
 #
-# horner-polynomial( [$a, $b, $c, $d, $e, $f] )        returns the quintic function
-# sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f)))) }
-#
-# horner-polynomial( [$a, $b, $c] )         returns the quadratic function
-# sub ($x) { $a + $x * ($b + $x * $c) }
+#       horner-polynomial( [$a, $b, $c] )
+# returns the quadratic function
+#       sub ($x) { $a + $x * ($b + $x * $c) }
 
 #| generic version to handle higher-degree polynomials than quintics
-sub horner-polynomial(@coeff) is export {
+sub horner-polynomial( @coeff --> Sub ) is export {
         sub ($x) {
                 my $accum = @coeff.pop;
                 for @coeff.reverse {
@@ -26,54 +26,48 @@ sub horner-polynomial(@coeff) is export {
 
 # these specific named versions provide compiler error-checking on arg count
 
-sub horner-quintic($a, $b, $c, $d, $e, $f) is export {
+sub horner-quintic($a, $b, $c, $d, $e, $f --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d, $e, $f] )
 }
 
-sub horner-quartic($a, $b, $c, $d, $e) is export {
+sub horner-quartic($a, $b, $c, $d, $e --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d, $e] )
 }
 
-sub horner-cubic($a, $b, $c, $d) is export {
+sub horner-cubic($a, $b, $c, $d --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d] )
 }
 
-sub horner-quadratic($a, $b, $c) is export {
+sub horner-quadratic($a, $b, $c --> Sub ) is export {
         horner-polynomial( [$a, $b, $c] )
 }
 
-sub horner-linear($a, $b) is export {
+sub horner-linear($a, $b --> Sub ) is export {
         horner-polynomial( [$a, $b] )
 }
 
-# all the functions below return a Math::Angle object
 
-sub angle-polynomial( $T,       #= TT in some appropriate multiple of JDE from appropriate epoch
+# convenience functions (deg-quadratic, deg-cubic, etc may be added soon)
+
+
+sub angle-polynomial( $T,       #= TT in some appropriate fraction of JDE from appropriate epoch
                       $unit,    #= unit of angle that Horner-fxn's coefficients are calibrated for
                       &horner   #= a return-val of one of the horner-* subs defined above
 --> Math::Angle ) is export {
         do given $unit {
                 when /deg/ { Math::Angle.new( :deg( &horner( $T ) ) ) }
                 when /sec/ { Math::Angle.new( :sec( &horner( $T ) ) ) }
+                # add other units as needed: is there a better way to call :$unit directly?
         }
 }
 
-sub deg-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
-        Math::Angle.new(:deg(
-                &(horner-cubic($a, $b, $c, $d))( $T )
-        ))
-}
-
 sub deg-linear( $T, $a, $b --> Math::Angle ) is export {
-        Math::Angle.new(:deg(
-                &(horner-linear($a, $b))( $T )
-        ))
+        angle-polynomial( $T, 'deg', horner-linear($a, $b) )
 }
 
+# not actually used yet, just an example
 sub sec-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
-        Math::Angle.new(:sec(
-                &(horner-cubic($a, $b, $c, $d))( $T )
-        ))
+        angle-polynomial( $T, 'sec', horner-cubic($a, $b, $c, $d) )
 }
 
 # vi: expandtab shiftwidth=8

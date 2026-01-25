@@ -1,5 +1,6 @@
 unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
-# JD routines -- just for comparison, as Raku already implements these for us
+# JD routines -- NOT FOR PUBLICATION
+# just for comparison, as Raku already implements these for us
 #
 # The subroutine header references are formula number and page number in
 # Meeus 1998. Everything in this file is from Chapter 7, "Julian Day"
@@ -7,7 +8,12 @@ unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 # Probably will add Chapter 10, "Dynamical Time and Universal Time"
 # to this module as well (in which case it might get renamed) because we are
 # usually going from Gregorian and UT to JD and TD (see below) in one go, and
-# likewise from JD in TD to Gregorian in UT.
+# likewise from JD in TD to Gregorian in UT. (Although in the worked examples that
+# Meeus gives that form the basis of much of our testing code, Meeus gives TD data
+# to begin with.)
+#
+# The jd() sub defined below is agnostic to timescale; after adding a delta-tee
+# function we can define a jde() that will convert from UT to TD before applying jd().
 
 =begin comment
 Meeus makes the following distinction:
@@ -36,7 +42,10 @@ In the algorithm as written out in the book
 
 constant J2000 := 2451545.0;
 
-#| 7.1  (p 61)  probably want to subtract J2000 from this too
+#| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see how
+#| often Meeus actually uses it, and how. So far it's mostly jc().
+#| The constant 578140 corresponds (by the arithmetic used) to a day in the gap
+#| between 1582-10-04 and 1582-10-15.
 sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
         Real $hour = 0,     Real $minute = 0,        Real $second = 0
 --> Real ) is export {
@@ -60,17 +69,17 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
         - 1524.5
 }
 
+#| Julian centuries since (or before if negative) J2000.0
+#| strictly speaking we should guarantee that this is always TT and not UT,
+#| but we haven't implemented delta-T yet
 sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
         ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 36525
 }
 
-sub jmil( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
-        ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 365250
-}
-
-sub jmyr( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
-        ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 3652500
-}
+# Instead of defining redundant jmil() and jmyr() subs here, the plan
+# is to supply an arg of jc()/10 for jmil and jc()/100 for jmyr
+# or EVEN BETTER, divide by 10 or 100 inside the odd function that requires it,
+# right at the beginning for visibility
 
 #| day of week (p 65)
 our sub day-of-week( Real $jd --> Int ) {

@@ -105,21 +105,21 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* write tests for Math::Horner
-
-* add ∆T functions (both directions) to Astro::Coordinates, and add jde()
+* add ∆T functions (both directions) to Astro::Time, and add jde()
 
 * add functions to get DateTime back from jd and jde
 
 * write additional tests for jd() (more BCE years etc, dates in 1582, etc)
 
-* add error checks to warn when near the edge of the range-of-precision, and to
-  fail when well outside of it (e. g. for equator-ecliptic-mean-obliquity-cubic,
-  warn when more than 2000 years away from the epoch, and fail when more than 4000
-  years away from the epoch). Provide a :force option to quiet the warning and turn
-  the failure into a warning.
+* add error checks to warn when near the edge of the range-of-accuracy,
+  and to fail when well outside of it.  Provide a :force option
+  to quiet the warning and turn the failure into a warning.  See
+  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
+  example of this.
 
 * sidereal time & transformation of coordinates
+
+* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
 
 * working on code for correct handling of significant figures
   (i. e. eliminating false precision whereever possible) This
@@ -135,11 +135,13 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
-* move Astro::Time content into Astro::Coordinates
+* write explicit tests for Math::Horner
 
 ### completed
 
 * adding turns and HMS to Math::Angle
 
-* Math::Horner (implementation only, no tests yet)
+* Math::Horner (implementation only, only implicit tests so far)
+
+* the lower-accuracy version of nutation & obliquity
 
