@@ -2,7 +2,7 @@ use Test;
 use Date::Calendar::Julian;
 use Astro::Time;
 
-plan 5;
+plan 11;
 
 # need to add some more tests here, like for BCE years and other
 # Julian-calendar dates that will actually catch errors you might introduce
@@ -11,13 +11,13 @@ plan 5;
 
 #| p. 61, values are 1957-10-04.81 (time of launch, Sputnik 1)
 #|                    333-01-27, 12 noon
-#| test 1
+#| test 1 (from example 7.a)
 is-approx jd(1957, 10, 4.81),
           2436116.31,
           "JD for Sputnik launch (value in book)";
 
 #| and just to double-check
-#| test 2
+#| test 2 (from example 7.a)
 my $h = 0.81 * 24;
 my $m = ($h - $h.floor) * 60;
 my $s = ($m - $m.floor) * 60;
@@ -27,7 +27,7 @@ is-approx jd(1957, 10, 4.81),
           "JD for Sputnik launch (Raku native .julian-date)";
 
 
-#| test 3
+#| test 3 (from example 7.b)
 my $year  = 333;
 my $month =   1;
 my $day   =  27;
@@ -36,7 +36,7 @@ is-approx jd($year, $month, $day, $hour),
           1842713,
           "JD for 0333-01-27t12 (value in book)";
 
-#| test 4
+#| test 4 (from example 7.b)
 my $julcdate = Date::Calendar::Julian.new( :$year, :$month, :$day);
 for Date.new-from-daycount($julcdate.daycount) {
         ($year, $month, $day) = .year, .month, .day
@@ -54,7 +54,23 @@ Eight further pieces of test data are given on p. 62, which we should
 certainly add to a .rakutest file in /xt
 =end comment
 
-#| test 5
+#| tests 5, 6 (from example 7.c)
+($year, $month, $day) = Astro::Time::roman-date(2436116.31);
+is join('-', $year, $month), '1957-10', 'roman date 1, year & month';
+is-approx $day, 4.81, 'roman date 1, day of month';
+
+#| tests 7, 8 (from exercise after example 7.c)
+($year, $month, $day) = Astro::Time::roman-date(1842713.0);
+is join('-', $year, $month), '333-1', 'roman date 2, year & month';
+is-approx $day, 27.5, 'roman date 2, day of month';
+
+#| tests 9, 10 (from exercise after example 7.c)
+($year, $month, $day) = Astro::Time::roman-date(1507900.13);
+is join('-', $year, $month), '-584-5', 'roman date 3, year & month';
+is-approx $day, 28.63, 'roman date 3, day of month';
+
+
+#| test 11
 my $d = (DateTime.new(1,1,1,1,1,1) + (2470000*24*60*60).rand).DateTime;
 is Astro::Time::day-of-week($d.julian-date),
    $d.day-of-week % 7,

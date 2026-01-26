@@ -47,7 +47,7 @@ sub horner-linear($a, $b --> Sub ) is export {
 }
 
 
-# convenience functions (deg-quadratic, deg-cubic, etc may be added soon)
+# convenience functions (deg-quadratic, etc may be added soon)
 
 
 sub angle-polynomial( $T,       #= TT in some appropriate fraction of JDE from appropriate epoch
@@ -63,6 +63,10 @@ sub angle-polynomial( $T,       #= TT in some appropriate fraction of JDE from a
 
 sub deg-linear( $T, $a, $b --> Math::Angle ) is export {
         angle-polynomial( $T, 'deg', horner-linear($a, $b) )
+}
+
+sub deg-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
+        angle-polynomial( $T, 'deg', horner-cubic($a, $b, $c, $d) )
 }
 
 # not actually used yet, just an example

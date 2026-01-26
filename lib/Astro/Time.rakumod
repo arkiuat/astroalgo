@@ -1,4 +1,5 @@
 unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
+use Date::Calendar::Julian; #= only needed for backconversion from JD before 1582
 # JD routines -- NOT FOR PUBLICATION
 # just for comparison, as Raku already implements these for us
 #
@@ -40,7 +41,10 @@ In the algorithm as written out in the book
 
 =end comment
 
-constant J2000 := 2451545.0;
+our constant J2000 := 2451545.0;
+my  constant YEARLEN  :=  365.25;
+my  constant MONTHLEN :=   30.6001; #= need 30.6001 not 30.6 because used in backconversion too
+my  constant DEBUG := ? %*ENV<DEBUG>;
 
 #| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see how
 #| often Meeus actually uses it, and how. So far it's mostly jc().
@@ -54,8 +58,6 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
                 $year--;
                 $month += 12;
         }
-        my constant YEARLEN  := 365.25;
-        my constant MONTHLEN :=  30.6;
         my $gregorian-adjustment =
                 $year*YEARLEN + $month*MONTHLEN + $day < 578140
              ?? 0
@@ -75,6 +77,7 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
 sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
         ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 36525
 }
+#= for publication, need to implement this in terms of Raku built-ins XXX
 
 # Instead of defining redundant jmil() and jmyr() subs here, the plan
 # is to supply an arg of jc()/10 for jmil and jc()/100 for jmyr
@@ -86,6 +89,31 @@ our sub day-of-week( Real $jd --> Int ) {
         my $jf = $jd.floor;
         $jf += ($jd - $jf < 0.5) ?? 1 !! 2;
         $jf % 7
+}
+
+#| backconversion from JD to Roman date (p 63)
+#|      I've given names to some of Meeus's uninformative plain capital letters:
+#|      B, C, & E are respectively $jd1, $rawyear, & $rawmonth
+#|      I didn't name A ($jd1 - 1524) nor D (($rawyear * YEARLEN).floor)
+#|      Meeus didn't assign a letter to B - D, which I've named $rawdoy
+our sub roman-date( Real $jd --> List ) {
+        if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
+        my ($jd0, $dayfrac) = do with $jd + 0.5 {
+                .floor, $_ % 1
+        }
+        my $gregorian-adjustment = do with (($jd0 - 1867216.25) / 36524.25).floor {
+                1 + $_ - ($_/4).floor
+        };
+        my ($d, $mo, $y);
+        with $jd0 + 1524 + ($jd0 < 2299161 ?? 0 !! $gregorian-adjustment) -> $jd1 {
+                my $rawyear  = (($jd1-122.1) /  YEARLEN).floor;
+                my  $rawdoy   =    $jd1 - ($rawyear * YEARLEN).floor;
+                my $rawmonth = (  $rawdoy    / MONTHLEN).floor;
+                $d           =  $rawdoy - ($rawmonth * MONTHLEN).floor + $dayfrac;
+                $mo = $rawmonth - ($rawmonth < 14 ??    1 !!   13);
+                $y  = $rawyear  - ($mo       >  2 ?? 4716 !! 4715);
+        }
+        $y, $mo, $d;
 }
 
 # vi: expandtab shiftwidth=8

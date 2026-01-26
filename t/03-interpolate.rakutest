@@ -1,5 +1,5 @@
 use Test;
-use Interpolate;
+use Math::Interpolate;
 
 plan 3;
 
@@ -29,10 +29,9 @@ is-approx extremum-value3(@data3_5),
           1.3812030,
           "interpolate Mars time of perihelion passage";
 
-is-approx extremum-argument3(@data3_5),
+is-approx extremum-argument3(@data3_5).round(0.00001),
           0.39660,
           "interpolate Mars distance at perihelion";
-
 
 =begin comment
 We want time of passage through perihelion, and distance at perihelion.
@@ -41,5 +40,6 @@ Meeus p. 25 gives 1.3812030       and 0.39660
 Again, we'd like to add proper sigfig handling and use Test::is
 =end comment
 
-
 done-testing;
+
+# vi: expandtab shiftwidth=8

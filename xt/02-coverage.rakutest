@@ -1,6 +1,6 @@
 use Test;
 
-constant AUTHOR = ?%*ENV<AUTHOR_TESTING>;
+constant AUTHOR = ? %*ENV<AUTHOR_TESTING>;
 
 if AUTHOR {
     require Test::Coverage <&must-be-complete>;

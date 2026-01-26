@@ -9,18 +9,18 @@ use Math::Angle;
 # and finish Math::Precision (you will have a better idea of how we'll need it
 # to work then).
 
-my Math::Angle \ε .= new: 0;            # obliquity (equatorial/ecliptic)
+my Math::Angle \ε .= new: :0rad;            # obliquity (equatorial/ecliptic)
 
-my Math::Angle \φ .= new: 0;           # observer's geographic latitudeg
-my Math::Angle \L .= new: 0;           # observer's geographic longitude
-my Math::Angle \θ0 .= new: 0;           # local sidereal time at prime meridian
+my Math::Angle \φ .= new: :0rad;           # observer's geographic latitudeg
+my Math::Angle \L .= new: :0rad;           # observer's geographic longitude
+my Math::Angle \θ0 .= new: :0rad;           # local sidereal time at prime meridian
 
-my Math::Angle \θ .= new: 0;            # local sidereal time
+my Math::Angle \θ .= new: :0rad;            # local sidereal time
 
 # these are dependent on local time and observer's location
-my Math::Angle \H .= new: 0;           # local hour angle, measured westward from south
-my Math::Angle \h .= new: 0;           # altitude
-my Math::Angle \A .= new: 0;           # azimuth, measured westward from south like hour angle
+my Math::Angle \H .= new: :0rad;           # local hour angle, measured westward from south
+my Math::Angle \h .= new: :0rad;           # altitude
+my Math::Angle \A .= new: :0rad;           # azimuth, measured westward from south like hour angle
 
 
 #| The coordinates in this class are independent of particular location of observer.
