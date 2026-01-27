@@ -105,6 +105,16 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* limit false precision by returning
+    Math::Angle.new(:rad( $result.rad.round($p)))
+  where $p is the precision limit stated by Meeus. For example, if Meeus says
+  the function is accurate to within 2 arcseconds, then
+    $p = Math::Angle.new(:sec(2)).rad
+  and the final return value for the function would be
+    Math::Angle.new(:rad(
+        $result.rad.round(Math::Angle.new(:sec(2)).rad)
+    ))
+
 * add ∆T functions (both directions) to Astro::Time, and add jde()
 
 * add functions to get DateTime back from jd and jde
