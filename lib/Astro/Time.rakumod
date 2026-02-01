@@ -21,11 +21,21 @@ Meeus makes the following distinction:
 JD is the UT1 count in natural (variable-length) nycthemera
 JDE is the TD count in fixed nycthemera of exactly 86400 s (SI) each
 (Meeus uses TD to stand in for both TT and TDB, not distinguishing these two.)
-
 (So expressions in Julian centuries will correspond to JDE, not JD.)
 JDE stands for "Julian day - Ephemeris", as in Ephemeris Time, which
 is what we used to call TT. For the difference between UT1 and TT,
 ∆T tables need consulting: currently ∆T ~ 69 s
+
+Since the IAU recommends that JD only be used to represent TT (FKA
+Ephemeris Time, Meeus's TD), the jd() presented here assumes that
+the Gregorian arguments are already in TT.  A separate wrapper
+jde() function will be added that assumes UT1 or UTC input and
+subtracts delta-tee internally before returning the result.  ("Will
+be" because delta-tee function is NYI.)  Likewise, two separate
+roman-date() functions (named what and what?), one that adds
+delta-tee internally to provide a UT gregorian from JDE input and
+another that assumes that gregorian Terrestrial Time is wanted
+(or, less usually, that a UT JD has been provided as argument).
 
 In the algorithm as written out in the book
 * INT is explicitly defined as .floor (however, the algorithm given
@@ -41,10 +51,10 @@ In the algorithm as written out in the book
 
 =end comment
 
-our constant J2000 := 2451545.0;
+#my  constant DEBUG := ? %*ENV<DEBUG>;
 my  constant YEARLEN  :=  365.25;
 my  constant MONTHLEN :=   30.6001; #= need 30.6001 not 30.6 because used in backconversion too
-my  constant DEBUG := ? %*ENV<DEBUG>;
+our constant J2000 := 2451545.0;
 
 #| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see how
 #| often Meeus actually uses it, and how. So far it's mostly jc().
@@ -71,6 +81,29 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day = 1,
         - 1524.5
 }
 
+#| backconversion from JD to Roman date (p 63)
+#|      I've given names to some of Meeus's uninformative plain capital letters:
+#|      B, C, & E are respectively $jd2, $rawyear, & $rawmonth
+#|      I didn't name A ($jd2 - 1524) nor D (($rawyear * YEARLEN).floor)
+#|      Meeus didn't assign a letter to B - D, which I've named $rawdoy
+our sub roman-date( Real $jd is copy --> List ) {
+        if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
+        my ($dayfrac, $d, $mo, $y);
+        ($jd, $dayfrac) = do with $jd + 0.5 { .floor, $_ % 1 }
+        my $gregorian-adjustment = do with (($jd - 1867216.25) / 36524.25).floor {
+                1 + $_ - ($_/4).floor
+        };
+        with $jd + 1524 + ($jd < 2299161 ?? 0 !! $gregorian-adjustment) -> $jd2 {
+                my $rawyear  = (($jd2-122.1) /  YEARLEN).floor;
+                my  $rawdoy   =    $jd2 - ($rawyear * YEARLEN).floor;
+                my $rawmonth = (  $rawdoy    / MONTHLEN).floor;
+                $d           =  $rawdoy - ($rawmonth * MONTHLEN).floor + $dayfrac;
+                $mo = $rawmonth - ($rawmonth < 14 ??    1 !!   13);
+                $y  = $rawyear  - ($mo       >  2 ?? 4716 !! 4715);
+        }
+        $y, $mo, $d;
+}
+
 #| Julian centuries since (or before if negative) J2000.0
 #| strictly speaking we should guarantee that this is always TT and not UT,
 #| but we haven't implemented delta-T yet
@@ -89,31 +122,6 @@ our sub day-of-week( Real $jd --> Int ) {
         my $jf = $jd.floor;
         $jf += ($jd - $jf < 0.5) ?? 1 !! 2;
         $jf % 7
-}
-
-#| backconversion from JD to Roman date (p 63)
-#|      I've given names to some of Meeus's uninformative plain capital letters:
-#|      B, C, & E are respectively $jd1, $rawyear, & $rawmonth
-#|      I didn't name A ($jd1 - 1524) nor D (($rawyear * YEARLEN).floor)
-#|      Meeus didn't assign a letter to B - D, which I've named $rawdoy
-our sub roman-date( Real $jd --> List ) {
-        if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
-        my ($jd0, $dayfrac) = do with $jd + 0.5 {
-                .floor, $_ % 1
-        }
-        my $gregorian-adjustment = do with (($jd0 - 1867216.25) / 36524.25).floor {
-                1 + $_ - ($_/4).floor
-        };
-        my ($d, $mo, $y);
-        with $jd0 + 1524 + ($jd0 < 2299161 ?? 0 !! $gregorian-adjustment) -> $jd1 {
-                my $rawyear  = (($jd1-122.1) /  YEARLEN).floor;
-                my  $rawdoy   =    $jd1 - ($rawyear * YEARLEN).floor;
-                my $rawmonth = (  $rawdoy    / MONTHLEN).floor;
-                $d           =  $rawdoy - ($rawmonth * MONTHLEN).floor + $dayfrac;
-                $mo = $rawmonth - ($rawmonth < 14 ??    1 !!   13);
-                $y  = $rawyear  - ($mo       >  2 ?? 4716 !! 4715);
-        }
-        $y, $mo, $d;
 }
 
 # vi: expandtab shiftwidth=8

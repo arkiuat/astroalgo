@@ -14,7 +14,7 @@ plan 11;
 #| test 1 (from example 7.a)
 is-approx jd(1957, 10, 4.81),
           2436116.31,
-          "JD for Sputnik launch (value in book)";
+          "JD for Sputnik launch (Meeus 1998, p 61)";
 
 #| and just to double-check
 #| test 2 (from example 7.a)
