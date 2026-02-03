@@ -6,6 +6,4 @@ use Math::Horner;
 # checked against pymeeus
 
 # E, formula 47.6
-our sub eccentricity( $jc ) {
-        &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc)
-}
+our sub eccentricity( $jc ) { &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc) }

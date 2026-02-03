@@ -8,61 +8,47 @@ use Math::Horner;
 
 # L' - checked against pymeeus
 our sub mean-longitude( $jc --> Math::Angle ) {
-        angle-polynomial( $jc, 'deg', horner-quartic(
-                                           218.3164477,
-                                        481267.88123421,
-                                            -0.0015786,
-                                             1/  538841,
-                                             1/65194000,
-                               )
-        )
+        angle-polynomial(
+                $jc, 'deg', horner-quartic(
+                         218.3164477, 481267.88123421, -0.0015786, 1/538841, 1/65194000
+                 )
+         )
 }
 
 # D - checked against pymeeus
 our sub mean-elongation( $jc --> Math::Angle  ) {
-        angle-polynomial( $jc, 'deg', horner-quartic(
-                                             297.8501921,
-                                          445267.1114034,
-                                              -0.0018819,
-                                               1/   545868,
-                                              -1/113065000,
-                               )
+        angle-polynomial(
+                $jc, 'deg', horner-quartic(
+                        297.8501921, 445267.1114034, -0.0018819, 1/545868, -1/113065000
+                )
         )
 }
 
 # M - checked against pymeeus
 our sub mean-anomaly-sun( $jc --> Math::Angle ) {
-        angle-polynomial( $jc, 'deg', horner-cubic(
-                                             357.5291092,
-                                           35999.0502909,
-                                              -0.0001536,
-                                               1/24490000,
-                               )
+        angle-polynomial(
+                $jc, 'deg', horner-cubic(
+                        357.5291092, 35999.0502909, -0.0001536, 1/24490000
+                )
         )
 }
 
 # M' - mean anomaly of Moon - checked against pymeeus
 #                             found sign error in pymeeus (last coeff)
 our sub mean-anomaly( $jc --> Math::Angle ) {
-        angle-polynomial( $jc, 'deg', horner-quartic(
-                                             134.9633694,
-                                           477198.8675055,
-                                               0.0087414,
-                                               1/   69699,
-                                              -1/14712000,
-                               )
+        angle-polynomial(
+                $jc, 'deg', horner-quartic(
+                        134.9633694, 477198.8675055, 0.0087414, 1/   69699, -1/14712000
+                )
         )
 }
 
 # F - mean angle of Moon from ascending node - checked against pymeeus
 our sub argument-of-latitude( $jc --> Math::Angle ) {
-        angle-polynomial( $jc, 'deg', horner-quartic(
-                                              93.2720950,
-                                           483202.0175233,
-                                              -0.0036539,
-                                              -1/  3256000,
-                                               1/863310000,
-                               )
+        angle-polynomial(
+                $jc, 'deg', horner-quartic(
+                        93.2720950, 483202.0175233, -0.0036539, -1/3256000, 1/863310000
+                )
         )
 }
 
