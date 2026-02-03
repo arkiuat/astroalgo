@@ -53,27 +53,34 @@ our sub argument-of-latitude( $jc --> Math::Angle ) {
 }
 
 # "three further arguments", p 338, ch 47 - checked against pymeeus
-# call this like so: my @A; @A[1..3] = Astro::Moon::A($jc);
-# then the arguments will be available as @A[0], @A[1], and @A[2]
-sub A( $jc --> List ) {
-        angle-polynomial( $jc, 'deg', horner-linear( 119.75,    131.849 ) ),
-        angle-polynomial( $jc, 'deg', horner-linear(  53.09, 479264.290 ) ),
-        angle-polynomial( $jc, 'deg', horner-linear( 313.45, 481266.484 ) )
+
+# A1
+our sub perturbations-venus( $jc --> Math::Angle ) {
+        angle-polynomial(
+                $jc, 'deg', horner-linear( 119.75,    131.849 )
+        )
 }
 
-# at this point, pymeeus normalizes the angles to positive range
-# since our angle-polynomial function, and all of the subs defined above, return
-# Math::Angle objects, we can just call $angle.normalize(:range(POSITIVE) on
-# each of these to accomplish this step, or when actually calling the functions
-# like so:
-#       my $F = Astro::Moon::argument-of-latitude($jc).normalize(:range(POSITIVE));
+# A2
+our sub perturbations-jupiter( $jc --> Math::Angle ) {
+        angle-polynomial(
+                $jc, 'deg', horner-linear(  53.09, 479264.290 )
+        )
+}
+
+# A3
+our sub A3( $jc --> Math::Angle ) {
+        angle-polynomial(
+                $jc, 'deg', horner-linear( 313.45, 481266.484 )
+        )
+}
 
 #|[This table contains the periodic terms for the longitude (Sigma(l)) and
    distance (Sigma(r)) of the Moon. Units are 0.000001 degree for Sigma(l), and
    0.001 kilometer for Sigma(r). In Meeus' book this is Table 47.A and can be
    found in pages 339-340.
 ]
-my constant LR-PERIODIC-TERMS := [
+my constant @LR-PERIODIC-TERMS := [
     [0,  0,  1,  0, 6288774.0, -20905355.0],
     [2,  0, -1,  0, 1274027.0,  -3699111.0],
     [2,  0,  0,  0,  658314.0,  -2955968.0],
@@ -140,7 +147,7 @@ my constant LR-PERIODIC-TERMS := [
    Sigma(b). Units are 0.000001 degree. In Meeus' book this is Table 47.B and
    can be found in page 341.
 ]
-my constant B-PERIODIC-TERMS := [
+my constant @B-PERIODIC-TERMS := [
     [0,  0,  0,  1, 5128122.0],
     [0,  0,  1,  1,  280602.0],
     [0,  0,  1, -1,  277693.0],
@@ -203,8 +210,93 @@ my constant B-PERIODIC-TERMS := [
     [2, -2,  0,  1,     107.0],
 ];
 
+# eccentricity of Earth's orbit, ch 47 (position of the Moon), p 338, formula 47.6
+# checked against pymeeus
+
+# E, formula 47.6
+our sub eccentricity-earth( $jc ) { &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc) }
+
+# at this point, pymeeus normalizes the angles to positive range
+# since our angle-polynomial function, and all of the subs defined above, return
+# Math::Angle objects, we can just call $angle.normalize(:range(POSITIVE)) on
+# each of these to accomplish this step, or when actually calling the functions
+# like so:
+#       my $F = Astro::Moon::argument-of-latitude($jc).normalize(:range(POSITIVE));
+#
+# Now we can begin assembling the pieces of the lunar coordinates. Our givens are
+# five subroutines (all on $T in julian centuries to at least nine sigfigs after
+# the radix point) and three arrays:
+#
+# @B-PERIODIC-TERMS
+# @LR-PERIODIC-TERMS
+#
+# @A                      (the "3 further arguments", which here are three
+#                               subroutines stored in an array)
+# L' mean-longitude       (involved in perturbations due to oblateness of the Earth)
+#
+# D mean-elongation
+# M mean-anomaly-sun
+# M' mean-anomaly
+# F argument-of-latitude
 
 
+#| the code below needs to be put inside of a subroutine at some point XXX
+
+
+#| (celestial?) longitude and distance of Moon: $T is still in Julian centuries ET
+our sub longitude-and-distance( $T --> List ) {
+        my $D  = mean-elongation($T);           #= of Moon from Sun
+        my $M  = mean-anomaly-sun($T)
+        my $Mp = mean-anomaly($T);              #= of Moon
+        my $F  = argument-of-longitude($T);     #= elongation of Moon from ascending node
+        my $E  = eccentricity-earth($T);        #= eccentricity of Earth's orbit
+        my $Lp = mean-longitude($T);
+        my $A1 = perturbations-venus($T);
+        my $A2 = perturbations-jupiter($T);
+        my $A3 = A3($T);
+        my ($sigma-l, $sigma-r) = (0, 0);       #= sigma-l built from sine, sigma-r from cosine
+        for @LR-PERIODIC-TERMS {
+                my %c;          # hash of the coefficients, for example:
+                                #    [2, -1, -1,  0,   57066.0,   -152138.0],
+                %c< D M Mp F sin cos > = @$_;
+                if %c<M>.abs > 0 { %c<sin> *= $E; %c<cos> *= $E }
+                if %c<M>.abs > 1 { %c<sin> *= $E; %c<cos> *= $E }
+                $sigma-l += %c<sin> * sin(
+                        %c<D> * $D
+                      + %c<M> * $M
+                      + %c<Mp> * $Mp
+                      + %c<F> * $F
+                );
+                $sigma-r += %c<cos> * cos(
+                        %c<D> * $D
+                      + %c<M> * $M
+                      + %c<Mp> * $Mp
+                      + %c<F> * $F
+                );
+        }
+        $sigma-l += 3958 * sin( $A1 )
+                  + 1962 * sin( $Lp - $F )
+                  +  318 * sin( $A2 );
+}
+
+
+#| (celestial?) latitude of Moon: $T is still in Julian centuries ET
+our sub latitude( $jc --> Math::Angle ) {
+        my $sigma-b = 0;                        #= sigma-b built from cosine
+        for @B-PERIODIC-TERMS {
+                my %c;          # hash of the coefficients, for example:
+                                #       [1,  0, -1, -1,    -119.0],
+                %c< D M Mp F sin > = @$_;
+                if %c<M>.abs > 0 { %c<sin> *= $E }
+                if %c<M>.abs > 1 { %c<sin> *= $E }
+                $sigma-b += %c<sin> * sin(
+                        %c<D> * $D
+                      + %c<M> * $M
+                      + %c<Mp> * $Mp
+                      + %c<F> * $F
+                );
+        }
+}
 
 
 
