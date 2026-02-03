@@ -244,6 +244,7 @@ our sub eccentricity-earth( $jc ) { &(horner-quadratic( 1, -0.002516, -0.0000074
 
 
 #| (celestial?) longitude and distance of Moon: $T is still in Julian centuries ET
+        #| return values in the List are in degrees and kilometers
 our sub longitude-and-distance( $T --> List ) {
         my $D  = mean-elongation($T);           #= of Moon from Sun
         my $M  = mean-anomaly-sun($T)
@@ -277,6 +278,8 @@ our sub longitude-and-distance( $T --> List ) {
         $sigma-l += 3958 * sin( $A1 )
                   + 1962 * sin( $Lp - $F )
                   +  318 * sin( $A2 );
+        #| return values are in degrees and kilometers
+        $Lp + $sigma-l / 1000_000, 385_000.56 * $sigma-r / 1000;
 }
 
 
@@ -296,6 +299,13 @@ our sub latitude( $jc --> Math::Angle ) {
                       + %c<F> * $F
                 );
         }
+        $sigma-b += -2235 * sin( $Lp )
+                    + 382 * sin( $A3 )
+                    + 175 * sin( $A1 - $F )
+                    + 175 * sin( $A1 + $F )
+                    + 127 * sin( $Lp - $Mp )
+                    - 115 * sin( $Lp + $Mp );
+        $sigma-b / 1000_000;
 }
 
 
