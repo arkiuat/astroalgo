@@ -115,6 +115,12 @@ calculations, ∆T must be subtracted to report ordinary civil time.
         $result.rad.round(Math::Angle.new(:sec(2)).rad)
     ))
 
+* ACTUALLY we don't want to do the above because of the double-rounding problem.
+  INSTEAD provide a :f (final) flag, so that this rounding is done only for the
+  final step, e.g. Astro::Moon::mean-longitude(jc(2026,2,3)) vs.
+  Astro::Moon::mean-longitude(jc(2026,2,3), :f). Only the latter will do the
+  rounding specified above.
+
 * add ∆T functions (both directions) to Astro::Time, and add jde()
 
 * add functions to get DateTime back from jd and jde

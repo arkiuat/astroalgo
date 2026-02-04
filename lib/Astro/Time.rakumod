@@ -105,8 +105,12 @@ our sub roman-date( Real $jd is copy --> List ) {
 }
 
 #| Julian centuries since (or before if negative) J2000.0
-#| strictly speaking we should guarantee that this is always TT and not UT,
-#| but we haven't implemented delta-T yet
+#| This implementation assumes that the args fed to it are Gregorian TT
+#| (which is usually the case for Meeus's examples)
+#| TODO: add two named arguments indicating whether provided positional args are:
+#|      1.) julian or gregorian calendar Bool :$j = False
+#|      2.) whether args have been corrected from UT to TT Bool :$u = False
+#| we'll need to implement delta-T in order to implement :u
 sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0 ) is export {
         ( jd( $y, $mo, $d, $h, $m, $s ) - J2000 ) / 36525
 }

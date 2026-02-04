@@ -7,7 +7,7 @@ use Math::Horner;
 # specifically Moon.html#Moon.geocentric_ecliptical_pos
 
 # L' - checked against pymeeus
-our sub mean-longitude( $jc --> Math::Angle ) {
+sub moon-mean-longitude( $jc --> Math::Angle ) is export {
         angle-polynomial(
                 $jc, 'deg', horner-quartic(
                          218.3164477, 481267.88123421, -0.0015786, 1/538841, 1/65194000
@@ -16,7 +16,7 @@ our sub mean-longitude( $jc --> Math::Angle ) {
 }
 
 # D - checked against pymeeus
-our sub mean-elongation( $jc --> Math::Angle  ) {
+sub moon-sun-mean-elongation( $jc --> Math::Angle  ) is export {
         angle-polynomial(
                 $jc, 'deg', horner-quartic(
                         297.8501921, 445267.1114034, -0.0018819, 1/545868, -1/113065000
@@ -25,7 +25,7 @@ our sub mean-elongation( $jc --> Math::Angle  ) {
 }
 
 # M - checked against pymeeus
-our sub mean-anomaly-sun( $jc --> Math::Angle ) {
+sub sun-mean-anomaly( $jc --> Math::Angle ) is export {
         angle-polynomial(
                 $jc, 'deg', horner-cubic(
                         357.5291092, 35999.0502909, -0.0001536, 1/24490000
@@ -35,7 +35,7 @@ our sub mean-anomaly-sun( $jc --> Math::Angle ) {
 
 # M' - mean anomaly of Moon - checked against pymeeus
 #                             found sign error in pymeeus (last coeff)
-our sub mean-anomaly( $jc --> Math::Angle ) {
+sub moon-mean-anomaly( $jc --> Math::Angle ) is export {
         angle-polynomial(
                 $jc, 'deg', horner-quartic(
                         134.9633694, 477198.8675055, 0.0087414, 1/   69699, -1/14712000
@@ -44,7 +44,7 @@ our sub mean-anomaly( $jc --> Math::Angle ) {
 }
 
 # F - mean angle of Moon from ascending node - checked against pymeeus
-our sub argument-of-latitude( $jc --> Math::Angle ) {
+sub moon-argument-of-latitude( $jc --> Math::Angle ) is export {
         angle-polynomial(
                 $jc, 'deg', horner-quartic(
                         93.2720950, 483202.0175233, -0.0036539, -1/3256000, 1/863310000
@@ -55,21 +55,21 @@ our sub argument-of-latitude( $jc --> Math::Angle ) {
 # "three further arguments", p 338, ch 47 - checked against pymeeus
 
 # A1
-our sub perturbations-venus( $jc --> Math::Angle ) {
+sub perturbations-venus( $jc --> Math::Angle ) {
         angle-polynomial(
                 $jc, 'deg', horner-linear( 119.75,    131.849 )
         )
 }
 
 # A2
-our sub perturbations-jupiter( $jc --> Math::Angle ) {
+sub perturbations-jupiter( $jc --> Math::Angle ) {
         angle-polynomial(
                 $jc, 'deg', horner-linear(  53.09, 479264.290 )
         )
 }
 
 # A3
-our sub A3( $jc --> Math::Angle ) {
+sub A3( $jc --> Math::Angle ) {
         angle-polynomial(
                 $jc, 'deg', horner-linear( 313.45, 481266.484 )
         )
@@ -214,14 +214,16 @@ my constant @B-PERIODIC-TERMS := [
 # checked against pymeeus
 
 # E, formula 47.6
-our sub eccentricity-earth( $jc ) { &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc) }
+sub earth-orbit-eccentricity( $jc ) {
+        &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc)
+}
 
 # at this point, pymeeus normalizes the angles to positive range
 # since our angle-polynomial function, and all of the subs defined above, return
 # Math::Angle objects, we can just call $angle.normalize(:range(POSITIVE)) on
 # each of these to accomplish this step, or when actually calling the functions
 # like so:
-#       my $F = Astro::Moon::argument-of-latitude($jc).normalize(:range(POSITIVE));
+#       my $F = Astro::Moon::moon-argument-of-latitude($jc).normalize(:range(POSITIVE));
 #
 # Now we can begin assembling the pieces of the lunar coordinates. Our givens are
 # five subroutines (all on $T in julian centuries to at least nine sigfigs after
@@ -232,29 +234,43 @@ our sub eccentricity-earth( $jc ) { &(horner-quadratic( 1, -0.002516, -0.0000074
 #
 # @A                      (the "3 further arguments", which here are three
 #                               subroutines stored in an array)
-# L' mean-longitude       (involved in perturbations due to oblateness of the Earth)
+# L' moon-mean-longitude       (involved in perturbations due to oblateness of the Earth)
 #
-# D mean-elongation
-# M mean-anomaly-sun
-# M' mean-anomaly
-# F argument-of-latitude
+# D moon-sun-mean-elongation
+# M sun-mean-anomaly
+# M' moon-mean-anomaly
+# F moon-argument-of-latitude
 
+sub moon-long-dist-lat( $T --> List ) is export {
+        do with [
+                moon-sun-mean-elongation($T),
+                sun-mean-anomaly($T),
+                moon-mean-anomaly($T),
+                moon-argument-of-latitude($T),
+                moon-mean-longitude($T),
+                perturbations-venus($T),
+                perturbations-jupiter($T),
+                A3($T),
+                earth-orbit-eccentricity($T),
+        ] {
+                |moon-longitude-and-distance( |@$_ ), moon-latitude( |@$_ )
+        }
 
-#| the code below needs to be put inside of a subroutine at some point XXX
+}
 
 
 #| (celestial?) longitude and distance of Moon: $T is still in Julian centuries ET
         #| return values in the List are in degrees and kilometers
-our sub longitude-and-distance( $T --> List ) {
-        my $D  = mean-elongation($T);           #= of Moon from Sun
-        my $M  = mean-anomaly-sun($T)
-        my $Mp = mean-anomaly($T);              #= of Moon
-        my $F  = argument-of-longitude($T);     #= elongation of Moon from ascending node
-        my $E  = eccentricity-earth($T);        #= eccentricity of Earth's orbit
-        my $Lp = mean-longitude($T);
-        my $A1 = perturbations-venus($T);
-        my $A2 = perturbations-jupiter($T);
-        my $A3 = A3($T);
+sub moon-longitude-and-distance( Math::Angle $D,        #= mean elongation, Moon-Sun
+                                 Math::Angle $M,        #= mean anomaly, Sun (elong perigee)
+                                 Math::Angle $Mp,       #= mean anomaly, Moon (elong perigee)
+                                 Math::Angle $F,        #= arg of latitude, (elong asc node)
+                                 Math::Angle $Lp,       #= mean longitude, Moon
+                                 Math::Angle $A1,       #= perturbation by Venus
+                                 Math::Angle $A2,       #= perturbation by Jupiter
+                                 Math::Angle $A3,       #= perturbation of Moon's latitude
+                                 Real        $E,        #= eccentricity, Earth's orbit
+--> List ) {
         my ($sigma-l, $sigma-r) = (0, 0);       #= sigma-l built from sine, sigma-r from cosine
         for @LR-PERIODIC-TERMS {
                 my %c;          # hash of the coefficients, for example:
@@ -284,7 +300,16 @@ our sub longitude-and-distance( $T --> List ) {
 
 
 #| (celestial?) latitude of Moon: $T is still in Julian centuries ET
-our sub latitude( $jc --> Math::Angle ) {
+sub moon-latitude( Math::Angle $D,        #= mean elongation, Moon-Sun
+                   Math::Angle $M,        #= mean anomaly, Sun (elong perigee)
+                   Math::Angle $Mp,       #= mean anomaly, Moon (elong perigee)
+                   Math::Angle $F,        #= arg of latitude, (elong asc node)
+                   Math::Angle $Lp,       #= mean longitude, Moon
+                   Math::Angle $A1,       #= perturbation by Venus
+                   Math::Angle $A2,       #= perturbation by Jupiter
+                   Math::Angle $A3,       #= perturbation of Moon's latitude
+                   Real        $E,        #= eccentricity, Earth's orbit
+--> Math::Angle ) {
         my $sigma-b = 0;                        #= sigma-b built from cosine
         for @B-PERIODIC-TERMS {
                 my %c;          # hash of the coefficients, for example:
@@ -308,6 +333,9 @@ our sub latitude( $jc --> Math::Angle ) {
         $sigma-b / 1000_000;
 }
 
-
+#| equatorial horizontal parallax
+sub moon-parallax( $distance --> Math::Angle ) is export {
+        asin( 6378.14 / $distance )
+}
 
 # vi: expandtab shiftwidth=8

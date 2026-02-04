@@ -106,7 +106,7 @@ sub moon-sun-mean-elongation( $jc --> Math::Angle ) {
 }
 
 #| M
-sub earth-sun-mean-anomaly( $jc --> Math::Angle ) {
+sub sun-mean-anomaly( $jc --> Math::Angle ) {
         deg-cubic( $jc, 357.52772,  35999.050340, -0.0001603, 1/300000 )
 }
 
@@ -188,7 +188,7 @@ There are nine coefficients in each row, and these are (by index):
 7 - 8 coefficients of the cosine of the argument (Δ ε )
 
 D is moon-sun-mean-elongation,
-M is earth-sun-mean-anomaly,
+M is sun-mean-anomaly,
 M′is moon-mean-anomaly,
 F is moon-argument-of-latitude, and
 Ω  is longitude of the ascending node of the Moon's mean orbit on
