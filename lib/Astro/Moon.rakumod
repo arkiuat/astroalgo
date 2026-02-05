@@ -243,15 +243,15 @@ sub earth-orbit-eccentricity( $jc ) {
 
 sub moon-long-dist-lat( $T --> List ) is export {
         do with [
-                moon-sun-mean-elongation($T),
-                sun-mean-anomaly($T),
-                moon-mean-anomaly($T),
-                moon-argument-of-latitude($T),
-                moon-mean-longitude($T),
-                perturbations-venus($T),
-                perturbations-jupiter($T),
-                A3($T),
-                earth-orbit-eccentricity($T),
+                moon-sun-mean-elongation(  $T ).normalize(:range(POSITIVE)),
+                sun-mean-anomaly(          $T ).normalize(:range(POSITIVE)),
+                moon-mean-anomaly(         $T ).normalize(:range(POSITIVE)),
+                moon-argument-of-latitude( $T ).normalize(:range(POSITIVE)),
+                moon-mean-longitude(       $T ).normalize(:range(POSITIVE)),
+                perturbations-venus(       $T ).normalize(:range(POSITIVE)),
+                perturbations-jupiter(     $T ).normalize(:range(POSITIVE)),
+                A3(                        $T ).normalize(:range(POSITIVE)),
+                earth-orbit-eccentricity(  $T ).normalize(:range(POSITIVE)),
         ] {
                 |moon-longitude-and-distance( |@$_ ), moon-latitude( |@$_ )
         }
@@ -330,7 +330,7 @@ sub moon-latitude( Math::Angle $D,        #= mean elongation, Moon-Sun
                     + 175 * sin( $A1 + $F )
                     + 127 * sin( $Lp - $Mp )
                     - 115 * sin( $Lp + $Mp );
-        $sigma-b / 1000_000;
+        $sigma-b / 1000_000;                    #= return value in degrees
 }
 
 #| equatorial horizontal parallax
