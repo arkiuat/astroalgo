@@ -25,25 +25,37 @@ sub horner-polynomial( @coeff --> Sub ) is export {
 }
 
 # these specific named versions provide compiler error-checking on arg count
+# XXX write unit tests for each of these XXX
+# (I've done some unit-testing by hand in the repl, and both implementations
+# shown (one commented out) return the same results, so our horner-polynomial
+# abstraction is not the problem)
 
 sub horner-quintic($a, $b, $c, $d, $e, $f --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d, $e, $f] )
+#       sub ($x) {
+#               $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f)))
+#       }
 }
 
 sub horner-quartic($a, $b, $c, $d, $e --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d, $e] )
+#       sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * $e))) }
+
 }
 
 sub horner-cubic($a, $b, $c, $d --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d] )
+#       sub ($x) { $a + $x * ($b + $x * ($c + $x * $d)) }
 }
 
 sub horner-quadratic($a, $b, $c --> Sub ) is export {
         horner-polynomial( [$a, $b, $c] )
+#       sub ($x) { $a + $x * ($b + $x * $c) }
 }
 
 sub horner-linear($a, $b --> Sub ) is export {
         horner-polynomial( [$a, $b] )
+#       sub ($x) { $a + $x * $b }
 }
 
 

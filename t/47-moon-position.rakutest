@@ -25,8 +25,8 @@ is-approx moon-sun-mean-elongation( $jc ).deg,
           'mean elongation of Moon from Sun';
 
 is-approx sun-mean-anomaly( $jc ).deg,
-          1/1200,                      # abs tol 3 arcseconds
           Math::Angle.new(:deg( 97.643514)).deg,
+          1/1200,                      # abs tol 3 arcseconds
           'Sun-Earth mean anomaly (elongation from periapsis)';
 
 is-approx moon-mean-anomaly( $jc ).deg,
