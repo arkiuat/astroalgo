@@ -6,33 +6,55 @@ use Astro::Moon;
 # example 47.a, pp 342-343
 # Calculate the geocentric longitude, latitude, distance, and
 # equatorial horizontal parallax of the Moon for 1992 April 12 at 0h TD.
-# Δ T at this time was about 55 s, so this is UT 1987-04-11t23:59:05
+# Δ T at this time was about 55 s, so this is UT 1992-04-11t23:59:05
 
-plan 4;
+plan 8;
+my $jc = jc(1992, 4, 12);
+my $abstol = 180e-6/pi;         #= 1 µrad
+#my $abstol = 1/3600;           #= 1 arcsecond (about 4.848 µrad)
 
-# all 4 tests for 1987-04-10t0h TD, from p 148, ch 22 of Meeus 1998
-
-my $jc = jc(1987, 4, 12);
-
-is-approx moon-mean-longitude( $jc ).deg,
+is-approx moon-mean-longitude( $jc ).deg,                       # Lp
           Math::Angle.new(:deg(134.290182)).deg,
-          1/1200,                      # abs tol 3 arcseconds
+          $abstol,
           'mean longitude of Moon';
 
-is-approx moon-sun-mean-elongation( $jc ).deg,
+is-approx moon-sun-mean-elongation( $jc ).deg,                  # D
           Math::Angle.new(:deg(113.842304)).deg,
-          1/1200,                      # abs tol 3 arcseconds
+          $abstol,
           'mean elongation of Moon from Sun';
 
-is-approx sun-mean-anomaly( $jc ).deg,
+is-approx sun-mean-anomaly( $jc ).deg,                          # M
           Math::Angle.new(:deg( 97.643514)).deg,
-          1/1200,                      # abs tol 3 arcseconds
+          $abstol,
           'Sun-Earth mean anomaly (elongation from periapsis)';
 
-is-approx moon-mean-anomaly( $jc ).deg,
+is-approx moon-mean-anomaly( $jc ).deg,                         # Mp
           Math::Angle.new(:deg(  5.150833)).deg,
-          1/1200,                      # abs tol 3 arcseconds
+          $abstol,
           'Moon mean anomaly (elongation from perigee)';
+
+is-approx moon-argument-of-latitude( $jc ).deg,                 # F
+          Math::Angle.new(:deg(219.889721)).deg,
+          $abstol,
+          'elongation of Moon from ascending node';
+
+$abstol = 1/100;       #= perturbations precise to only 36 arcseconds or so
+
+is-approx perturbation-by-venus( $jc ).deg,                    # A1
+          Math::Angle.new(:deg(109.57)).deg,
+          $abstol,
+          'perturbation by Venus';
+
+is-approx perturbation-by-jupiter( $jc ).deg,                  # A2
+          Math::Angle.new(:deg(123.78)).deg,
+          $abstol,
+          'perturbation by Jupiter';
+
+is-approx lat-perturb-component( $jc ).deg,                    # A3
+          Math::Angle.new(:deg(229.53)).deg,
+          $abstol,
+          'one component of perturbation in Moon latitude';
+
 
 done-testing;
 

@@ -10,7 +10,7 @@ sub norm( Math::Angle $a --> Math::Angle ) {
 # coefficients lifted from https://pymeeus.readthedocs.io/
 # specifically Moon.html#Moon.geocentric_ecliptical_pos
 
-# L' - checked against pymeeus
+# L'
 sub moon-mean-longitude( $jc --> Math::Angle ) is export {
         do with horner-quartic(  218.3164477,
                               481267.88123421,
@@ -22,7 +22,7 @@ sub moon-mean-longitude( $jc --> Math::Angle ) is export {
         }
 }
 
-# D - checked against pymeeus
+# D
 sub moon-sun-mean-elongation( $jc --> Math::Angle  ) is export {
         do with horner-quartic(  297.8501921,
                               445267.1114034,
@@ -34,7 +34,7 @@ sub moon-sun-mean-elongation( $jc --> Math::Angle  ) is export {
         }
 }
 
-# M - checked against pymeeus
+# M
 sub sun-mean-anomaly( $jc --> Math::Angle ) is export {
         do with horner-cubic(  357.5291092,
                              35999.0502909,
@@ -45,8 +45,7 @@ sub sun-mean-anomaly( $jc --> Math::Angle ) is export {
         }
 }
 
-# M' - mean anomaly of Moon - checked against pymeeus
-#                             found sign error in pymeeus (last coeff)
+# M' - mean anomaly of Moon (found sign error in pymeeus (last coeff))
 sub moon-mean-anomaly( $jc --> Math::Angle ) is export {
         do with horner-quartic(  134.9633694,
                               477198.8675055,
@@ -58,7 +57,7 @@ sub moon-mean-anomaly( $jc --> Math::Angle ) is export {
         }
 }
 
-# F - mean angle of Moon from ascending node - checked against pymeeus
+# F - mean elong of Moon from ascending node - checked against pymeeus
 sub moon-argument-of-latitude( $jc --> Math::Angle ) is export {
         do with horner-quartic(   93.2720950,
                               483202.0175233,
@@ -71,23 +70,25 @@ sub moon-argument-of-latitude( $jc --> Math::Angle ) is export {
 }
 
 # "three further arguments", p 338, ch 47 - checked against pymeeus
+# Exporting only for access by testing code
+# TODO set up a `sub EXPORT` to provide selectivity over this
 
 # A1
-sub perturbations-venus( $jc --> Math::Angle ) {
+sub perturbation-by-venus( $jc --> Math::Angle ) is export {
         do with horner-linear( 119.75, 131.849 ) -> &linear {
                 norm( Math::Angle.new(:deg( &linear($jc) )) )
         }
 }
 
 # A2
-sub perturbations-jupiter( $jc --> Math::Angle ) {
+sub perturbation-by-jupiter( $jc --> Math::Angle ) is export {
         do with horner-linear( 53.09, 479264.290 ) -> &linear {
                 norm( Math::Angle.new(:deg( &linear($jc) )) )
         }
 }
 
 # A3
-sub A3( $jc --> Math::Angle ) {
+sub lat-perturb-component( $jc --> Math::Angle ) is export {
         do with horner-linear( 313.45, 481266.484 ) -> &linear {
                 norm( Math::Angle.new(:deg( &linear($jc) )) )
         }
@@ -252,7 +253,7 @@ sub earth-orbit-eccentricity( $jc ) {
 #
 # @A                      (the "3 further arguments", which here are three
 #                               subroutines stored in an array)
-# L' moon-mean-longitude       (involved in perturbations due to oblateness of the Earth)
+# L' moon-mean-longitude       (involved in perturbation due to oblateness of the Earth)
 #
 # D moon-sun-mean-elongation
 # M sun-mean-anomaly
@@ -266,9 +267,9 @@ sub moon-long-dist-lat( $T --> List ) is export {
                 moon-mean-anomaly(         $T ),
                 moon-argument-of-latitude( $T ),
                 moon-mean-longitude(       $T ),
-                perturbations-venus(       $T ),
-                perturbations-jupiter(     $T ),
-                A3(                        $T ),
+                perturbation-by-venus(     $T ),
+                perturbation-by-jupiter(   $T ),
+                lat-perturb-component(     $T ),
                 earth-orbit-eccentricity(  $T ),
         ] {
                 |moon-longitude-and-distance( |@$_ ), moon-latitude( |@$_ )
