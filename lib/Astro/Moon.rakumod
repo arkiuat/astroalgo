@@ -2,77 +2,95 @@ unit module Astro::Moon:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
 
+sub norm( Math::Angle $a --> Math::Angle ) {
+        Math::Angle.new(:rad( $a.normalize(:range(POSITIVE)) ))
+}
+
 # ch 47,  position of the moon
 # coefficients lifted from https://pymeeus.readthedocs.io/
 # specifically Moon.html#Moon.geocentric_ecliptical_pos
 
 # L' - checked against pymeeus
 sub moon-mean-longitude( $jc --> Math::Angle ) is export {
-        angle-polynomial(
-                $jc, 'deg', horner-quartic(
-                         218.3164477, 481267.88123421, -0.0015786, 1/538841, 1/65194000
-                 )
-         )
+        do with horner-quartic(  218.3164477,
+                              481267.88123421,
+                                  -0.0015786,
+                                   1/  538841,
+                                   1/65194000
+        ) -> &quartic {
+                norm( Math::Angle.new(:deg( &quartic($jc) )) )
+        }
 }
 
 # D - checked against pymeeus
 sub moon-sun-mean-elongation( $jc --> Math::Angle  ) is export {
-        angle-polynomial(
-                $jc, 'deg', horner-quartic(
-                        297.8501921, 445267.1114034, -0.0018819, 1/545868, -1/113065000
-                )
-        )
+        do with horner-quartic(  297.8501921,
+                              445267.1114034,
+                                  -0.0018819,
+                                   1/   545868,
+                                  -1/113065000
+        ) -> &quartic {
+                norm( Math::Angle.new(:deg( &quartic($jc) )) )
+        }
 }
 
 # M - checked against pymeeus
 sub sun-mean-anomaly( $jc --> Math::Angle ) is export {
-        angle-polynomial(
-                $jc, 'deg', horner-cubic(
-                        357.5291092, 35999.0502909, -0.0001536, 1/24490000
-                )
-        )
+        do with horner-cubic(  357.5291092,
+                             35999.0502909,
+                                -0.0001536,
+                                 1/24490000
+        ) -> &cubic {
+                norm( Math::Angle.new(:deg( &cubic($jc) )) )
+        }
 }
 
 # M' - mean anomaly of Moon - checked against pymeeus
 #                             found sign error in pymeeus (last coeff)
 sub moon-mean-anomaly( $jc --> Math::Angle ) is export {
-        angle-polynomial(
-                $jc, 'deg', horner-quartic(
-                        134.9633694, 477198.8675055, 0.0087414, 1/   69699, -1/14712000
-                )
-        )
+        do with horner-quartic(  134.9633694,
+                              477198.8675055,
+                                   0.0087414,
+                                   1/   69699,
+                                  -1/14712000
+        ) -> &quartic {
+                norm( Math::Angle.new(:deg( &quartic($jc) )) )
+        }
 }
 
 # F - mean angle of Moon from ascending node - checked against pymeeus
 sub moon-argument-of-latitude( $jc --> Math::Angle ) is export {
-        angle-polynomial(
-                $jc, 'deg', horner-quartic(
-                        93.2720950, 483202.0175233, -0.0036539, -1/3256000, 1/863310000
-                )
-        )
+        do with horner-quartic(   93.2720950,
+                              483202.0175233,
+                                  -0.0036539,
+                                  -1/  3256000,
+                                   1/863310000
+        ) -> &quartic {
+                norm( Math::Angle.new(:deg( &quartic($jc) )) )
+        }
 }
 
 # "three further arguments", p 338, ch 47 - checked against pymeeus
 
 # A1
 sub perturbations-venus( $jc --> Math::Angle ) {
-        angle-polynomial(
-                $jc, 'deg', horner-linear( 119.75,    131.849 )
-        )
+        do with horner-linear( 119.75, 131.849 ) -> &linear {
+                norm( Math::Angle.new(:deg( &linear($jc) )) )
+        }
 }
 
 # A2
 sub perturbations-jupiter( $jc --> Math::Angle ) {
-        angle-polynomial(
-                $jc, 'deg', horner-linear(  53.09, 479264.290 )
-        )
+        do with horner-linear( 53.09, 479264.290 ) -> &linear {
+                norm( Math::Angle.new(:deg( &linear($jc) )) )
+        }
 }
 
 # A3
 sub A3( $jc --> Math::Angle ) {
-        angle-polynomial(
-                $jc, 'deg', horner-linear( 313.45, 481266.484 )
-        )
+        do with horner-linear( 313.45, 481266.484 ) -> &linear {
+                norm( Math::Angle.new(:deg( &linear($jc) )) )
+        }
 }
 
 #|[This table contains the periodic terms for the longitude (Sigma(l)) and
@@ -243,15 +261,15 @@ sub earth-orbit-eccentricity( $jc ) {
 
 sub moon-long-dist-lat( $T --> List ) is export {
         do with [
-                moon-sun-mean-elongation(  $T ).normalize(:range(POSITIVE)),
-                sun-mean-anomaly(          $T ).normalize(:range(POSITIVE)),
-                moon-mean-anomaly(         $T ).normalize(:range(POSITIVE)),
-                moon-argument-of-latitude( $T ).normalize(:range(POSITIVE)),
-                moon-mean-longitude(       $T ).normalize(:range(POSITIVE)),
-                perturbations-venus(       $T ).normalize(:range(POSITIVE)),
-                perturbations-jupiter(     $T ).normalize(:range(POSITIVE)),
-                A3(                        $T ).normalize(:range(POSITIVE)),
-                earth-orbit-eccentricity(  $T ).normalize(:range(POSITIVE)),
+                moon-sun-mean-elongation(  $T ),
+                sun-mean-anomaly(          $T ),
+                moon-mean-anomaly(         $T ),
+                moon-argument-of-latitude( $T ),
+                moon-mean-longitude(       $T ),
+                perturbations-venus(       $T ),
+                perturbations-jupiter(     $T ),
+                A3(                        $T ),
+                earth-orbit-eccentricity(  $T ),
         ] {
                 |moon-longitude-and-distance( |@$_ ), moon-latitude( |@$_ )
         }
