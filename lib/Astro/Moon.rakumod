@@ -70,7 +70,7 @@ sub moon-argument-of-latitude( $jc --> Math::Angle ) is export {
 }
 
 # "three further arguments", p 338, ch 47 - checked against pymeeus
-# Exporting only for access by testing code
+# Exporting only for access by testing code (also eccentricity)
 # TODO set up a `sub EXPORT` to provide selectivity over this
 
 # A1
@@ -92,6 +92,14 @@ sub lat-perturb-component( $jc --> Math::Angle ) is export {
         do with horner-linear( 313.45, 481266.484 ) -> &linear {
                 norm( Math::Angle.new(:deg( &linear($jc) )) )
         }
+}
+
+# eccentricity of Earth's orbit, ch 47, p 338, formula 47.6
+# checked against pymeeus
+
+# E, formula 47.6
+sub earth-orbit-eccentricity( $jc ) is export {
+        &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc)
 }
 
 #|[This table contains the periodic terms for the longitude (Sigma(l)) and
@@ -229,14 +237,6 @@ my constant @B-PERIODIC-TERMS := [
     [2, -2,  0,  1,     107.0],
 ];
 
-# eccentricity of Earth's orbit, ch 47 (position of the Moon), p 338, formula 47.6
-# checked against pymeeus
-
-# E, formula 47.6
-sub earth-orbit-eccentricity( $jc ) {
-        &(horner-quadratic( 1, -0.002516, -0.0000074 ))($jc)
-}
-
 # at this point, pymeeus normalizes the angles to positive range
 # since our angle-polynomial function, and all of the subs defined above, return
 # Math::Angle objects, we can just call $angle.normalize(:range(POSITIVE)) on
@@ -279,7 +279,9 @@ sub moon-long-dist-lat( $T --> List ) is export {
 
 
 #| (celestial?) longitude and distance of Moon: $T is still in Julian centuries ET
-        #| return values in the List are in degrees and kilometers
+#| return values in the List are in degrees and kilometers;
+#| longitude is referred to mean equinox of date
+#| Meeus says the accuracy for the longitude result is within 10 arcseconds
 sub moon-longitude-and-distance( Math::Angle $D,        #= mean elongation, Moon-Sun
                                  Math::Angle $M,        #= mean anomaly, Sun (elong perigee)
                                  Math::Angle $Mp,       #= mean anomaly, Moon (elong perigee)
@@ -313,12 +315,15 @@ sub moon-longitude-and-distance( Math::Angle $D,        #= mean elongation, Moon
         $sigma-l += 3958 * sin( $A1 )
                   + 1962 * sin( $Lp - $F )
                   +  318 * sin( $A2 );
-        #| return values are in degrees and kilometers
-        $Lp + $sigma-l / 1000_000, 385_000.56 * $sigma-r / 1000;
+
+        Math::Angle.new(:deg($Lp + $sigma-l / 1000_000)),       #= degrees
+        385_000.56 * $sigma-r / 1000;                           #= km
 }
 
 
 #| (celestial?) latitude of Moon: $T is still in Julian centuries ET
+#| referred to mean equinox of date
+#| Meeus says the accuracy for the latitude result is within 4 arcseconds
 sub moon-latitude( Math::Angle $D,        #= mean elongation, Moon-Sun
                    Math::Angle $M,        #= mean anomaly, Sun (elong perigee)
                    Math::Angle $Mp,       #= mean anomaly, Moon (elong perigee)
@@ -349,7 +354,8 @@ sub moon-latitude( Math::Angle $D,        #= mean elongation, Moon-Sun
                     + 175 * sin( $A1 + $F )
                     + 127 * sin( $Lp - $Mp )
                     - 115 * sin( $Lp + $Mp );
-        $sigma-b / 1000_000;                    #= return value in degrees
+
+        Math::Angle.new(:deg($sigma-b / 1000_000));     #= degrees
 }
 
 #| equatorial horizontal parallax
