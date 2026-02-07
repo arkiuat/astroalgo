@@ -277,6 +277,7 @@ sub moon-long-dist-lat( $T --> List ) is export {
         }
 }
 
+
 sub sun-anomaly-adjust($coeff is rw, $cM, $E) {
         given $cM.abs {
                 when 1 { $coeff *= $E }
@@ -312,35 +313,9 @@ sub moon-long-dist( Math::Angle $D,        #= Moon-Sun sep (mean elongation)
                + 1962 * sin( $Lp - $F )
                +  318 * sin( $A2 );
 
-        Math::Angle.new(:deg($Lp + $lsum / 1000_000)),
-        385_000.56 + $rsum / 1000;      # km kilometers
-}
-
-# XXX defined for bug-hunting
-sub moon-lsum-dist( Math::Angle $D,        #= Moon-Sun sep (mean elongation)
-                    Math::Angle $M,        #= Earth-perihelion sep (anomaly)
-                    Math::Angle $Mp,       #= Moon-perigee sep (anomaly)
-                    Math::Angle $F,        #= Moon-node sep (arg of latitude)
-                    Math::Angle $Lp,       #= mean longitude, Moon
-                    Math::Angle $A1,       #= perturbation by Venus
-                    Math::Angle $A2,       #= perturbation by Jupiter
-                    Math::Angle $A3,       #= perturbation in latitude
-                    Real        $E,        #= eccentricity of Earth's orbit
---> List ) is export {
-        my ($lsum, $rsum) = (0, 0);
-        for @LR-PERIODIC-TERMS {
-                my %c; %c< D M Mp F sin cos > = @$_;
-                for %c<sin cos> { sun-anomaly-adjust( $_, %c<M>, $E ) }
-                with %c<D>*$D + %c<M>*$M + %c<Mp>*$Mp + %c<F>*$F {
-                        $lsum += %c<sin> * sin($_);
-                        $rsum += %c<cos> * cos($_);
-                }
-        }
-        $lsum += 3958 * sin( $A1 )
-               + 1962 * sin( $Lp - $F )
-               +  318 * sin( $A2 );
-
-        Math::Angle.new(:deg($lsum / 1000_000)),
+#| this was the hard-to-find bug, right here
+#       Math::Angle.new(:deg($Lp + $lsum / 1000_000)),
+        $Lp + Math::Angle.new(:deg($lsum / 1000_000)),
         385_000.56 + $rsum / 1000;      # km kilometers
 }
 
@@ -357,7 +332,7 @@ sub moon-latitude( Math::Angle $D,        #= Moon-Sun sep (mean elongation)
                    Math::Angle $A2,       #= perturbation by Jupiter
                    Math::Angle $A3,       #= perturbation in latitude
                    Real        $E,        #= eccentricity of Earth's orbit
---> Math::Angle ) is export { # XXX temporary export for bughunting
+--> Math::Angle ) {
         my $bsum = 0;
         for @B-PERIODIC-TERMS {
                 my %c; %c< D M Mp F sin > = @$_;

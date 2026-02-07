@@ -61,7 +61,6 @@ is-approx lat-perturb-component( $jc ).deg,                    # A3
 
 # test 9
 $abstol = 2e-6;
-
 is-approx earth-orbit-eccentricity( $jc ),
           1.000194,
           $abstol,
@@ -71,7 +70,7 @@ is-approx earth-orbit-eccentricity( $jc ),
 # tests 10-13
 my ($longitude, $distance, $latitude) = moon-long-dist-lat( $jc );
 
-$abstol = 1/5;             #= distance is given in kilometers
+$abstol = 1/5;             #= 200 m; distance is given in kilometers
 is-approx $distance, 368409.7, $abstol, 'distance of Moon';
 
 $abstol = 1/360;           #= 10 arcseconds
@@ -86,7 +85,7 @@ is-approx $latitude.deg,
           $abstol,
           'latitude of Moon';
 
-$abstol = 1/100;
+$abstol = 1/18000;         #= 2/10 arcsecond
 is-approx moon-parallax( $distance ).deg,
           Math::Angle.new(:59min :sec(31.2)).deg,
           $abstol,
