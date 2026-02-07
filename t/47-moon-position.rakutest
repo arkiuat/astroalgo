@@ -12,6 +12,8 @@ plan 13;
 my $jc = jc(1992, 4, 12);
 
 #my $abstol = 1/3600;           #= 1 arcsecond (about 4.848 µrad)
+
+# tests 1 - 5
 my $abstol = 180e-6/pi;         #= 1 µrad
 
 is-approx moon-mean-longitude( $jc ).deg,                       # Lp
@@ -37,8 +39,9 @@ is-approx moon-mean-anomaly( $jc ).deg,                         # Mp
 is-approx moon-argument-of-latitude( $jc ).deg,                 # F
           Math::Angle.new(:deg(219.889721)).deg,
           $abstol,
-          'elongation of Moon from ascending node';
+          'argument of latitude (elongation from ascending node';
 
+# tests 6 - 8
 $abstol = 1/100;       #= perturbations precise to about half an arcminute
 
 is-approx perturbation-by-venus( $jc ).deg,                    # A1
@@ -56,6 +59,7 @@ is-approx lat-perturb-component( $jc ).deg,                    # A3
           $abstol,
           'one component of perturbation in Moon latitude';
 
+# test 9
 $abstol = 2e-6;
 
 is-approx earth-orbit-eccentricity( $jc ),
@@ -63,23 +67,34 @@ is-approx earth-orbit-eccentricity( $jc ),
           $abstol,
           "eccentricity of Earth's orbit";
 
+
+# tests 10-13
 my ($longitude, $distance, $latitude) = moon-long-dist-lat( $jc );
 
 $abstol = 1/5;             #= distance is given in kilometers
 is-approx $distance, 368409.7, $abstol, 'distance of Moon';
+
 $abstol = 1/360;           #= 10 arcseconds
-is-approx $longitude, Math::Angle.new(:deg(133.162655)), $abstol, 'longitude';
+
+is-approx $longitude.deg,
+          Math::Angle.new(:deg(133.162655)).deg,
+          $abstol,
+          'longitude of Moon';
+
 $abstol = 1/900;           #=  4 arcseconds
-is-approx $latitude, Math::Angle.new(:deg(133.162655)), $abstol, 'latitude';
+is-approx $latitude.deg,
+          Math::Angle.new(:deg(133.162655)).deg,
+          $abstol,
+          'latitude of Moon';
+
+$abstol = 1/100;
+is-approx moon-parallax( $distance ).deg,
+          Math::Angle.new(:59min :sec(31.2)).deg,
+          'equatorial horizontal parallax of Moon';
 
 # after you make more progress with Astro::Coordinates you can
 # test the conversion of these celestial coordinates to equatorial:
 # RA 8h 58m 45.2s, decl 13d46'06"
-
-$abstol = 1/100;
-is-approx moon-parallax( $distance ),
-          Math::Angle.new(:59min :sec(31.2)),
-          'equatorial horizontal parallax of Moon';
 
 done-testing;
 

@@ -272,90 +272,80 @@ sub moon-long-dist-lat( $T --> List ) is export {
                 lat-perturb-component(     $T ),
                 earth-orbit-eccentricity(  $T ),
         ] {
-                |moon-longitude-and-distance( |@$_ ), moon-latitude( |@$_ )
+                |moon-long-dist( |@$_ ), moon-latitude( |@$_ )
         }
 
 }
 
-
-#| (celestial?) longitude and distance of Moon: $T is still in Julian centuries ET
-#| return values in the List are in degrees and kilometers;
-#| longitude is referred to mean equinox of date
+sub sun-anomaly-adjust($coeff is rw, $cM, $E) {
+        given $cM.abs {
+                when 1 { $coeff *= $E }
+                when 2 { $coeff *= $E * $E }
+        }
+}
+#| celestial longitude (& distance) of Moon referred to mean equinox of date
 #| Meeus says the accuracy for the longitude result is within 10 arcseconds
-sub moon-longitude-and-distance( Math::Angle $D,        #= mean elongation, Moon-Sun
-                                 Math::Angle $M,        #= mean anomaly, Sun (elong perigee)
-                                 Math::Angle $Mp,       #= mean anomaly, Moon (elong perigee)
-                                 Math::Angle $F,        #= arg of latitude, (elong asc node)
-                                 Math::Angle $Lp,       #= mean longitude, Moon
-                                 Math::Angle $A1,       #= perturbation by Venus
-                                 Math::Angle $A2,       #= perturbation by Jupiter
-                                 Math::Angle $A3,       #= perturbation of Moon's latitude
-                                 Real        $E,        #= eccentricity, Earth's orbit
+#| the returned List is type-heterogeneous: degrees (Math::Angle) and
+#|                                          kilometers (Real);
+#| $T is in Julian centuries ET
+sub moon-long-dist( Math::Angle $D,        #= Moon-Sun sep (mean elongation)
+                    Math::Angle $M,        #= Earth-perihelion sep (anomaly)
+                    Math::Angle $Mp,       #= Moon-perigee sep (anomaly)
+                    Math::Angle $F,        #= Moon-node sep (arg of latitude)
+                    Math::Angle $Lp,       #= mean longitude, Moon
+                    Math::Angle $A1,       #= perturbation by Venus
+                    Math::Angle $A2,       #= perturbation by Jupiter
+                    Math::Angle $A3,       #= perturbation in latitude
+                    Real        $E,        #= eccentricity of Earth's orbit
 --> List ) {
-        my ($sigma-l, $sigma-r) = (0, 0);       #= sigma-l built from sine, sigma-r from cosine
+        my ($lsum, $rsum) = (0, 0);
         for @LR-PERIODIC-TERMS {
-                my %c;          # hash of the coefficients, for example:
-                                #    [2, -1, -1,  0,   57066.0,   -152138.0],
-                %c< D M Mp F sin cos > = @$_;
-                if %c<M>.abs > 0 { %c<sin> *= $E; %c<cos> *= $E }
-                if %c<M>.abs > 1 { %c<sin> *= $E; %c<cos> *= $E }
-                $sigma-l += %c<sin> * sin(
-                        %c<D> * $D
-                      + %c<M> * $M
-                      + %c<Mp> * $Mp
-                      + %c<F> * $F
-                );
-                $sigma-r += %c<cos> * cos(
-                        %c<D> * $D
-                      + %c<M> * $M
-                      + %c<Mp> * $Mp
-                      + %c<F> * $F
-                );
+                my %c; %c< D M Mp F sin cos > = @$_;
+                for %c<sin cos> { sun-anomaly-adjust( $_, %c<M>, $E ) }
+                with %c<D>*$D + %c<M>*$M + %c<Mp>*$Mp + %c<F>*$F {
+                        $lsum += %c<sin> * sin($_);
+                        $rsum += %c<cos> * cos($_);
+                }
         }
-        $sigma-l += 3958 * sin( $A1 )
-                  + 1962 * sin( $Lp - $F )
-                  +  318 * sin( $A2 );
+        $lsum += 3958 * sin( $A1 )
+               + 1962 * sin( $Lp - $F )
+               +  318 * sin( $A2 );
 
-        Math::Angle.new(:deg($Lp + $sigma-l / 1000_000)),       #= degrees
-        385_000.56 * $sigma-r / 1000;                           #= km
+        Math::Angle.new(:deg($Lp + $lsum / 1000_000)),
+        385_000.56 + $rsum / 1000;
 }
 
 
-#| (celestial?) latitude of Moon: $T is still in Julian centuries ET
-#| referred to mean equinox of date
+#| celestial latitude of Moon referred to mean equinox of date
 #| Meeus says the accuracy for the latitude result is within 4 arcseconds
-sub moon-latitude( Math::Angle $D,        #= mean elongation, Moon-Sun
-                   Math::Angle $M,        #= mean anomaly, Sun (elong perigee)
-                   Math::Angle $Mp,       #= mean anomaly, Moon (elong perigee)
-                   Math::Angle $F,        #= arg of latitude, (elong asc node)
+#| $T in Julian centuries ET
+sub moon-latitude( Math::Angle $D,        #= Moon-Sun sep (mean elongation)
+                   Math::Angle $M,        #= Earth-perihelion sep (anomaly)
+                   Math::Angle $Mp,       #= Moon-perigee sep (anomaly)
+                   Math::Angle $F,        #= Moon-ascnode sep (arg of lat)
                    Math::Angle $Lp,       #= mean longitude, Moon
                    Math::Angle $A1,       #= perturbation by Venus
                    Math::Angle $A2,       #= perturbation by Jupiter
-                   Math::Angle $A3,       #= perturbation of Moon's latitude
-                   Real        $E,        #= eccentricity, Earth's orbit
+                   Math::Angle $A3,       #= perturbation in latitude
+                   Real        $E,        #= eccentricity of Earth's orbit
 --> Math::Angle ) {
-        my $sigma-b = 0;                        #= sigma-b built from cosine
+        my $bsum = 0;
         for @B-PERIODIC-TERMS {
-                my %c;          # hash of the coefficients, for example:
-                                #       [1,  0, -1, -1,    -119.0],
-                %c< D M Mp F sin > = @$_;
-                if %c<M>.abs > 0 { %c<sin> *= $E }
-                if %c<M>.abs > 1 { %c<sin> *= $E }
-                $sigma-b += %c<sin> * sin(
-                        %c<D> * $D
-                      + %c<M> * $M
-                      + %c<Mp> * $Mp
-                      + %c<F> * $F
-                );
+                my %c; %c< D M Mp F sin > = @$_;
+                sun-anomaly-adjust( %c<sin>, %c<M>, $E );
+                $bsum += %c<sin> * sin( %c<D> * $D
+                                      + %c<M> * $M
+                                      + %c<Mp>* $Mp
+                                      + %c<F> * $F  )
         }
-        $sigma-b += -2235 * sin( $Lp )
-                    + 382 * sin( $A3 )
-                    + 175 * sin( $A1 - $F )
-                    + 175 * sin( $A1 + $F )
-                    + 127 * sin( $Lp - $Mp )
-                    - 115 * sin( $Lp + $Mp );
+        $bsum += -2235 * sin( $Lp )
+                 + 382 * sin( $A3 )
+                 + 175 * sin( $A1 - $F )
+                 + 175 * sin( $A1 + $F )
+                 + 127 * sin( $Lp - $Mp )
+                 - 115 * sin( $Lp + $Mp );
 
-        Math::Angle.new(:deg($sigma-b / 1000_000));     #= degrees
+        Math::Angle.new(:deg($bsum / 1000_000));
 }
 
 #| equatorial horizontal parallax
