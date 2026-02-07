@@ -75,7 +75,6 @@ $abstol = 1/5;             #= distance is given in kilometers
 is-approx $distance, 368409.7, $abstol, 'distance of Moon';
 
 $abstol = 1/360;           #= 10 arcseconds
-
 is-approx $longitude.deg,
           Math::Angle.new(:deg(133.162655)).deg,
           $abstol,
@@ -83,13 +82,14 @@ is-approx $longitude.deg,
 
 $abstol = 1/900;           #=  4 arcseconds
 is-approx $latitude.deg,
-          Math::Angle.new(:deg(133.162655)).deg,
+          Math::Angle::from-dms('-3° 13′ 45″').deg,
           $abstol,
           'latitude of Moon';
 
 $abstol = 1/100;
 is-approx moon-parallax( $distance ).deg,
           Math::Angle.new(:59min :sec(31.2)).deg,
+          $abstol,
           'equatorial horizontal parallax of Moon';
 
 # after you make more progress with Astro::Coordinates you can
