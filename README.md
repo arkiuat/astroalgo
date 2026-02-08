@@ -105,6 +105,8 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* add ∆T functions (both directions) to Astro::Time, and add jde()
+
 * limit false precision by returning
     Math::Angle.new(:rad( $result.rad.round($p)))
   where $p is the precision limit stated by Meeus. For example, if Meeus says
@@ -120,8 +122,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   final step, e.g. Astro::Moon::mean-longitude(jc(2026,2,3)) vs.
   Astro::Moon::mean-longitude(jc(2026,2,3), :f). Only the latter will do the
   rounding specified above.
-
-* add ∆T functions (both directions) to Astro::Time, and add jde()
 
 * add functions to get DateTime back from jd and jde
 
@@ -161,3 +161,4 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * the lower-accuracy version of nutation & obliquity
 
+* Astro::Moon now gives the long, lat, and distance of the Moon

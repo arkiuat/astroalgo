@@ -9,15 +9,14 @@ plan 11;
 # while fooling around with random refactorings, something you've done more of
 # with this one than any other
 
-#| p. 61, values are 1957-10-04.81 (time of launch, Sputnik 1)
-#|                    333-01-27, 12 noon
-#| test 1 (from example 7.a)
+#| p. 61, example 7.a, 1957-10-04.81 (time of launch, Sputnik 1)
+
+#| test 1
 is-approx jd(1957, 10, 4.81),
           2436116.31,
           "JD for Sputnik launch (Meeus 1998, p 61)";
 
-#| and just to double-check
-#| test 2 (from example 7.a)
+#| test 2 (just to double-check)
 my $h = 0.81 * 24;
 my $m = ($h - $h.floor) * 60;
 my $s = ($m - $m.floor) * 60;
@@ -27,7 +26,9 @@ is-approx jd(1957, 10, 4.81),
           "JD for Sputnik launch (Raku native .julian-date)";
 
 
-#| test 3 (from example 7.b)
+#| p. 61, example 7.b, 333-01-27, 12 noon
+
+#| test 3
 my $year  = 333;
 my $month =   1;
 my $day   =  27;
@@ -36,7 +37,7 @@ is-approx jd($year, $month, $day, $hour),
           1842713,
           "JD for 0333-01-27t12 (value in book)";
 
-#| test 4 (from example 7.b)
+#| test 4
 my $julcdate = Date::Calendar::Julian.new( :$year, :$month, :$day);
 for Date.new-from-daycount($julcdate.daycount) {
         ($year, $month, $day) = .year, .month, .day

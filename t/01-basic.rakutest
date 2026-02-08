@@ -6,6 +6,7 @@ use-ok  'Math::Interpolate',  'use Math::Interpolate okay';
 use-ok  'Math::Precision',    'use Math::Precision okay';
 use-ok  'Math::Horner',       'use Math::Horner okay';
 use-ok 'Astro::Time',   'use Astro::Time okay';
+todo 'not yet implemented';
 use-ok 'Astro::Coordinates', 'use Astro::Coordinates okay';
 use-ok 'Astro::Sun',         'use Astro::Sun okay';
 

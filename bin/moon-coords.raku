@@ -14,14 +14,12 @@ sub MAIN( $yy, $mm, $dd, Bool :$n = False ) {
         my ($y, $m, $d) = ($yy, $mm, $dd).map: *.Int;
         if $n { $y *= -1 }      #= implement a simple negative-sign flag
         my $jc = jc( $y, $m, $d );
-        for (^42).map: $jc + * / 36525 {
-                my $long = moon-mean-longitude($_);
-                my ($lsum, $r) =  moon-lsum-dist($_);
-                my $lat = moon-latitude($_);
-                printf("%02d: % 3d % 3d % 3d\n",
+        for ^42 {
+                my ($long, $r, $lat)  = moon-long-dist-lat($jc + $_ / 36525);
+                # distance shown as the delta from mean radius, in Mm
+                printf("% 3d: % 4d % 3d % 3d\n",
                        $_,
                        $long.deg,
-                       $lsum.deg/1e6,
                        $lat.deg,
                        ($r/1000 - 384.784)
                 )
