@@ -5,7 +5,16 @@ plan 3;
 
 # test 1
 #| p. 24, values are Mars-Earth distances, in AU, for Nov 7, 8, & 9.
-
+#|[ The first parameter is the interpolating factor n (in the book)
+    If the value y of the function is required for value x of the argument,
+    we have
+         n = x - x2
+    in units of the tabular interval. That is,
+    n is positive if x > x2 (for a value later than the middle value) and
+         negative if x < x2 (for an earlier value).
+    If y2 has been correctly chosen, then n will be between -0.5 and 0.5,
+    although this routine will work for all values of n between -1 and 1.
+]
 my Rat @data3_2 = 0.884226, 0.877366, 0.870531;  #= 3.2 in Meeus 1998
 is-approx interpolate3(4.35/24, @data3_2),
           0.876125,
