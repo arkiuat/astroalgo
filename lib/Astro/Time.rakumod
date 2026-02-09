@@ -21,69 +21,75 @@ use Date::Calendar::Julian; #= needed for backconversion from JD before 1582
 # (Although in the worked examples that Meeus gives that form the basis of much
 # of our testing code, Meeus gives TD data to begin with.)
 
-my constant %DELTA-TEE-BEFORE-TAI := Hash[Real].new:
+#my  constant DEBUG := ? %*ENV<DEBUG>;
+
+#| the table in Meeus's book goes back to 1620, but only for
+#| even years. Our usno.navy.mil file does every six months at
+#| greater precision, but only goes back to 1657.
+my constant %DELTA-TEE-BEFORE-1657 := Hash[Real].new:
         1620 => 121,
         1622 => 112,
         1624 => 103,
         1626 =>  95,
-#       ...
-        1948 => 28.2,
-        1950 => 29.1,
-        1952 => 30.0,
-        1954 => 30.7;
+        1628 =>  88,
+        1630 =>  82,
+        1632 =>  77,
+        1634 =>  72,
+        1636 =>  68,
+        1638 =>  63,
+        1640 =>  60,
+        1642 =>  56,
+        1644 =>  53,
+        1646 =>  51,
+        1648 =>  48,
+        1650 =>  46,
+        1652 =>  44,
+        1654 =>  42,
+        1656 =>  40,
+        1656 =>  38;
 
-my constant %DELTA-TEE-SINCE-TAI := Hash[Real].new:
-        1956 => 31.4,
-        1958 => 32.2,
-        1960 => 33.1,
-        1962 => 34.0,
-        1964 => 35.0,
-        1966 => 36.5,
-        1968 => 38.3,
-        1970 => 40.2,
-        1972 => 42.2,
-        1974 => 44.5,
-        1976 => 46.5,
-        1978 => 48.5,
-        1980 => 50.5,
-        1982 => 52.2,
-        1984 => 53.8,
-        1986 => 54.9,
-        1988 => 55.8,
-        1990 => 56.9,
-        1992 => 58.3,
-        1994 => 60.0,
-        1996 => 61.6,
-        1998 => 63.0,
-        2000 => 63.8,
-        2002 => 64.3,
-        2004 => 64.6,
-        2006 => 64.8,
-        2008 => 65.5,
-        2010 => 66.1;
-
-#| first prototype has delta-tee taking as arg $year + $month/12, so just
-#| a rough approximation to a real-valued CE-year
-        #| it turns out that pymeeus's implementation of the
-        #| NASA polynomials approximating delta-tee ALSO takes
-        #| year and month, but uses year + ((month - 0.5)/12)
-        #| instead, so we'll do that
-sub delta-tee( Real $ce-year) {
-        # we expect this to return delta-tee not in seconds,
-        # but in nycthemera, because we're going to apply the
-        # correction directly to JD in both directions
-        $result/(60*60*24)
-
-
+#| Now you are keeping your big file of historic_deltat.data
+#| downloaded from usno.navy.mil in your resources directory,
+#| so now to use it you'll need to how to access the RESOURCE
+#| stuff in Raku modules.
+my %USNO-DELTA-T;
+for %?RESOURCES<historic_deltat>.lines {
+        next if /^\s/;
+        my ($fracyear, $delta) = .words[0, 1];
+        %USNO-DELTA-T<$fracyear> = $delta
 }
 
 
-#my  constant DEBUG := ? %*ENV<DEBUG>;
+#| $ce-year is year + ((month - 0.5)/12)
+#| returns fraction of a day, not seconds (for now: will rethink this)
+sub delta-tee( Real $ce-year) {
+        # we need three values for interpolation, so we look up
+        # the first two to get started
+        my ($val0, $val1, $val2, $val3, $result);
+        with $ce-year.floor + 0.5 -> $m {
+                $val1 = %USNO-DELTA-T<$m - 0.5>;
+                $val2 = %USNO-DELTA-T<$m>;
+                given $ce-year {
+                        when $_ > $m {
+                                $val3 = %USNO-DELTA-T<$m + 0.5>
+                        }
+                        when $_ = $m {
+                                $result = $val2;
+                        }
+                        when $_ < $m {
+                                $val0 = %USNO-DELTA-T<$m + 1>
+                        }
+                }
+                # now we have the three values we need to call
+                # Math::Interpolate::interpolate3
+        }
+        # ...
+        $result/(60*60*24)
+}
+
 my  constant YEARLEN  :=     365.25;
 my  constant MONTHLEN :=      30.6001;
 our constant J2000    := 2451545.0;
-
-
 
 #| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see how
 #| often Meeus actually uses it, and how. So far it's mostly jc().
@@ -149,9 +155,8 @@ sub jde( Int $year = 1, Int $month = 1, Real $day = 1,
          Bool :$j is copy       #= optional, no default
 --> Real) {
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
-        my $delta = 0;
-        $delta += delta-tee($year + ($month-0.5)/12) / (60*60*24) if $u;
-        jd($year, $month, $day, :$j) + $delta;       #= TT = UT + ∆T
+        jd($year, $month, $day, :$j)   +    ( $u ??
+                delta-tee($year+($month-0.5)/12) !! 0 );
 }
 
 #|[ Instead of defining redundant jmil() and jmyr() subs here, the plan
