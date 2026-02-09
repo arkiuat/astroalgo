@@ -1,6 +1,9 @@
 unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
-use Date::Calendar::Julian; #= needed for backconversion from JD before 1582
+use Math::Interpolate;          #= needed for delta-tee
+use Date::Calendar::Julian;     #= needed JD before 1582
+
 # JD routines -- NOT FOR PUBLICATION
+# (the delta-tee routines are fine to publish though)
 # just for comparison, as Raku already implements these for us
 # for publication, need to implement all of these in terms of Raku built-ins
 # (when you rip out the stuff that's in here, copy any of it
@@ -26,7 +29,7 @@ use Date::Calendar::Julian; #= needed for backconversion from JD before 1582
 #| the table in Meeus's book goes back to 1620, but only for
 #| even years. Our usno.navy.mil file does every six months at
 #| greater precision, but only goes back to 1657.
-my constant %DELTA-TEE-BEFORE-1657 := Hash[Real].new:
+my constant %DELTA-TEE-PRE1657 := Hash[Real].new:
         1620 => 121,
         1622 => 112,
         1624 => 103,
@@ -65,26 +68,23 @@ for %?RESOURCES<historic_deltat>.lines {
 sub delta-tee( Real $ce-year) {
         # we need three values for interpolation, so we look up
         # the first two to get started
-        my ($val0, $val1, $val2, $val3, $result);
+        my (@val, $val1, $val2, $result);
         with $ce-year.floor + 0.5 -> $m {
                 $val1 = %USNO-DELTA-T<$m - 0.5>;
                 $val2 = %USNO-DELTA-T<$m>;
                 given $ce-year {
                         when $_ > $m {
-                                $val3 = %USNO-DELTA-T<$m + 0.5>
+                                @val = $val1, $val2, %USNO-DELTA-T<$m + 0.5>
                         }
                         when $_ = $m {
-                                $result = $val2;
+                                return $val2/(60*60*24)
                         }
                         when $_ < $m {
-                                $val0 = %USNO-DELTA-T<$m + 1>
+                                @val = %USNO-DELTA-T<$m + 1>, $val1, $val2
                         }
                 }
-                # now we have the three values we need to call
-                # Math::Interpolate::interpolate3
         }
-        # ...
-        $result/(60*60*24)
+        interpolate3($ce-year - @val[1], @val) / (60*60*24)
 }
 
 my  constant YEARLEN  :=     365.25;
@@ -153,7 +153,7 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day    = 1,
 sub jde( Int $year = 1, Int $month = 1, Real $day = 1,
          Bool :$u = True,       #= date args are UT (not TD)
          Bool :$j is copy       #= optional, no default
---> Real) {
+--> Real) is export {
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
         jd($year, $month, $day, :$j)   +    ( $u ??
                 delta-tee($year+($month-0.5)/12) !! 0 );
@@ -187,7 +187,7 @@ sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0,
 #|      I didn't name A ($J - 1524) nor D (($Y * YEARLEN).floor)
 #|      Meeus didn't assign a letter to B - D, which I've named $doy
 #|      NEVER use div with non-integer arguments; that Raku allows this is a bug.
-our sub roman-date( Real $jd is copy --> List ) {
+our sub roman-date( Real $jd is copy --> List ) is export {
         if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
         my $DF; ($jd, $DF) = do with $jd + 0.5 { .floor, $_ % 1 }
         sub non-greg-leaps {

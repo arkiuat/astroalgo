@@ -21,14 +21,28 @@ another that assumes that gregorian Terrestrial Time is wanted
 TODO add two named arguments indicating whether provided positional args are:
      1.) whether args have been corrected from UT to TT Bool :$u = False
      2.) julian or gregorian calendar Bool :$j = False
+
+The way these tests work: we assume that given Roman dates (as
+below) are in UT, so we feed the two given UT dates to JDE.  Then
+to check the output, we need to convert the returned JDE back to
+a Roman date *without* putting it back to UT: forunately, we have
+yet to update Roman date to handle the TD/UT distinction at all,
+so this is what it currently does.  We will test both pairs in
+both directions.
 ]
 
-plan 4;
+sub df($h = 0, $m = 0, $s = 0) { ((($s/60) + $m)/60 + $h) / 24 }
+
+#plan 4;
+plan 2;
 
 #| p.78, example 10.a,
-#| TT 1977-02-18t03:37:40 ==
 #| UT 1977-02-18t03:36:52
+#| TT 1977-02-18t03:37:40 ==
 
+is-approx roman-date(jde(1977, 2, 18 + df(3,36,52)))[2],
+          18 + df(3,37,40),
+          "UT to TT Gregorian cal";
 
 
 #| p.80, example 10.b,
@@ -36,78 +50,12 @@ plan 4;
 #| TT 0333-02-06t07:42
 
 
+is-approx roman-date(jde(333, 2, 6 + df(6)))[2],
+          6 + df(7,42),
+          "UT to TT Julian cal";
 
 
 
-
-
-
-
-
-#| test 1
-is-approx jd(1957, 10, 4.81),
-          2436116.31,
-          "JD for Sputnik launch (Meeus 1998, p 61)";
-
-#| and just to double-check
-#| test 2 (from example 7.a)
-my $h = 0.81 * 24;
-my $m = ($h - $h.floor) * 60;
-my $s = ($m - $m.floor) * 60;
-for $h, $m { $_ .= floor }
-is-approx jd(1957, 10, 4.81),
-          DateTime.new(1957, 10,  4, $h, $m, $s).julian-date,
-          "JD for Sputnik launch (Raku native .julian-date)";
-
-
-#| test 3 (from example 7.b)
-my $year  = 333;
-my $month =   1;
-my $day   =  27;
-my $hour  =  12;
-is-approx jd($year, $month, $day, $hour),
-          1842713,
-          "JD for 0333-01-27t12 (value in book)";
-
-#| test 4 (from example 7.b)
-my $julcdate = Date::Calendar::Julian.new( :$year, :$month, :$day);
-for Date.new-from-daycount($julcdate.daycount) {
-        ($year, $month, $day) = .year, .month, .day
-}
-is-approx jd($year, $month, $day, $hour),
-          DateTime.new($year, $month, $day, $hour,  0,  0).julian-date,
-          "JD for 0333-01-27t12 (Raku native .julian-date)";
-
-=begin comment
-ours prints out 2436116.31 and 1842713
-which is an exact match to what Meeus prints on p. 61, except that he adds
-a .0 to the second one, which we should but we're not tracking precision yet
-
-Eight further pieces of test data are given on p. 62, which we should
-certainly add to a .rakutest file in /xt
-=end comment
-
-#| tests 5, 6 (from example 7.c)
-($year, $month, $day) = Astro::Time::roman-date(2436116.31);
-is join('-', $year, $month), '1957-10', 'roman date 1, year & month';
-is-approx $day, 4.81, 'roman date 1, day of month';
-
-#| tests 7, 8 (from exercise after example 7.c)
-($year, $month, $day) = Astro::Time::roman-date(1842713.0);
-is join('-', $year, $month), '333-1', 'roman date 2, year & month';
-is-approx $day, 27.5, 'roman date 2, day of month';
-
-#| tests 9, 10 (from exercise after example 7.c)
-($year, $month, $day) = Astro::Time::roman-date(1507900.13);
-is join('-', $year, $month), '-584-5', 'roman date 3, year & month';
-is-approx $day, 28.63, 'roman date 3, day of month';
-
-
-#| test 11
-my $d = (DateTime.new(1,1,1,1,1,1) + (2470000*24*60*60).rand).DateTime;
-is Astro::Time::day-of-week($d.julian-date),
-   $d.day-of-week % 7,
-   "random day-of-week congruence";
 
 done-testing;
 
