@@ -25,8 +25,8 @@
     "build-depends" : [ ],
     "test-depends" : [ ],
     "resources" : [
-        "resources/leap-second-gregorian-months",
-        "resources/leap-second-tai1970"
+        "resources/leap-seconds",
+        "resources/historic_deltat"
     ],
     "version" : "0.1.0",
     "api"  : "0"

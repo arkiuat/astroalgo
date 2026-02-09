@@ -2,10 +2,10 @@ unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Date::Calendar::Julian; #= needed for backconversion from JD before 1582
 # JD routines -- NOT FOR PUBLICATION
 # just for comparison, as Raku already implements these for us
-# (this turned into a whole separate project called Rktjd, so
-# when you rip this stuff, you can put any parts of it worth
-# saving in there)
-#
+# for publication, need to implement all of these in terms of Raku built-ins
+# (when you rip out the stuff that's in here, copy any of it
+# worth saving to the Rktjd project)
+
 # The jd() sub defined below is agnostic to timescale; it may be
 # applied to Gregorian datetimes in either UT or TD, although
 # the IAU recommends that JD representation be used only for TD
@@ -62,9 +62,19 @@ my constant %DELTA-TEE-SINCE-TAI := Hash[Real].new:
         2008 => 65.5,
         2010 => 66.1;
 
+#| first prototype has delta-tee taking as arg $year + $month/12, so just
+#| a rough approximation to a real-valued CE-year
+        #| it turns out that pymeeus's implementation of the
+        #| NASA polynomials approximating delta-tee ALSO takes
+        #| year and month, but uses year + ((month - 0.5)/12)
+        #| instead, so we'll do that
+sub delta-tee( Real $ce-year) {
+        # we expect this to return delta-tee not in seconds,
+        # but in nycthemera, because we're going to apply the
+        # correction directly to JD in both directions
+        $result/(60*60*24)
 
-sub delta-tee( $jd) {
-#       XXX
+
 }
 
 
@@ -133,15 +143,15 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day    = 1,
 #|     :!u              Roman TT (AKA TD, TDT, ET) as in Meeus's examples
 #| More unusual calls:
 #|     :!j :!u          Gregorian TT (unusual, forces Greg < 1582)
-#|      :j :!u          Julian-calendar TT (highly unlikely)
+#|      :j :!u          Julian-calendar TT (highly unusual)
 sub jde( Int $year = 1, Int $month = 1, Real $day = 1,
          Bool :$u = True,       #= date args are UT (not TD)
-         Bool :$j               #= optional, no default
-
+         Bool :$j is copy       #= optional, no default
 --> Real) {
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
-        jd($year, $month, $day, :$j)
-      - ( $u ?? delta-tee($year + $month/12) !! 0 );
+        my $delta = 0;
+        $delta += delta-tee($year + ($month-0.5)/12) / (60*60*24) if $u;
+        jd($year, $month, $day, :$j) + $delta;       #= TT = UT + ∆T
 }
 
 #|[ Instead of defining redundant jmil() and jmyr() subs here, the plan
@@ -157,11 +167,14 @@ sub jde( Int $year = 1, Int $month = 1, Real $day = 1,
 #| think about providing a passed-thru :j flag!)
 #| For TT Gregorian (which is usually the case for Meeus's examples),
 #| call with :!u
-sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0, Bool :$u = True
--->Real) is export {
-        ( jde( $y, $mo, $d, $h, $m, $s, :$u ) - J2000 ) / 36525
+sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0,
+        Bool :$u = True,
+        Bool :$j = False
+--> Real ) is export {
+        do with jde($y, $mo, $d+((($s/60) + $m)/60 + $h)/24, :$u) {
+                ( $_ - J2000) / 36525
+        }
 }
-#= for publication, need to implement this in terms of Raku built-ins XXX
 
 #| backconversion from JD to Roman date (p 63)
 #|      I've reassigned some of Meeus's letters more mnemonically:
