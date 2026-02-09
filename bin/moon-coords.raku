@@ -9,12 +9,13 @@ my %*SUB-MAIN-OPTS =
   :bundling,                   # allow bundling of named arguments
 ;
 
-sub MAIN( $yy, $mm, $dd, Bool :$n = False ) {
+sub MAIN( $yy, $mm, $dd, $rr?, Bool :$n = False ) {
         # the args are all going to come in as immutable IntStr, so...
-        my ($y, $m, $d) = ($yy, $mm, $dd).map: *.Int;
+        my ($y, $m, $d, $repeat) = ($yy, $mm, $dd, $rr).map: *.Int;
+        $repeat //= 42;
         if $n { $y *= -1 }      #= implement a simple negative-sign flag
         my $jc = jc( $y, $m, $d );
-        for ^42 {
+        for ^$repeat {
                 my ($long, $r, $lat)  = moon-long-dist-lat($jc + $_ / 36525);
                 # distance shown as the delta from mean radius, in Mm
                 printf("% 3d: % 4d % 3d % 3d\n",

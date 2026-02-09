@@ -1,5 +1,8 @@
 {
     "name" : "AstroAlgo",
+    "auth" : "codeberg:arkiuat",
+    "version" : "0.1.0",
+    "api"  : "0",
     "description" : "partial implementation of Astronomical Algorithms, Meeus 1998",
     "provides" : {
         "Math::Horner" : "lib/Math/Horner.rakumod",
@@ -12,22 +15,22 @@
         "Astro::Coordinates" : "lib/Astro/Coordinates.rakumod"
     },
     "raku" : "6.d",
-    "auth" : "codeberg:arkiuat",
     "source-url" : "https://codeberg.org/arkiuat/astronomalgo.git",
     "license" : "Artistic-2.0",
     "authors" : [ "Eric Forste <arkiuat@mm.st>" ],
     "tags": [
-      "astronomy",
-      "ephemeris",
-      "significant figures"
+        "astronomy",
+        "ephemeris",
+        "significant figures"
     ],
-    "depends" : [ ],
+    "depends" : [
+        "Math::Angle:ver<0.1.1>:auth<zef:kjpye>",
+        "Date::Calendar::Julian:ver<0.1.1>:auth<zef:jforget>"
+    ],
     "build-depends" : [ ],
     "test-depends" : [ ],
     "resources" : [
         "resources/leap-seconds",
         "resources/historic_deltat"
-    ],
-    "version" : "0.1.0",
-    "api"  : "0"
+    ]
 }
