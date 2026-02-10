@@ -30,63 +30,60 @@ sub horner-polynomial( @coeff --> Sub ) is export {
 # shown (one commented out) return the same results, so our horner-polynomial
 # abstraction is not the problem)
 
-sub horner-quintic($a, $b, $c, $d, $e, $f --> Sub ) is export {
-        horner-polynomial( [$a, $b, $c, $d, $e, $f] )
-#       sub ($x) {
-#               $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f)))
-#       }
-}
-
-sub horner-quartic($a, $b, $c, $d, $e --> Sub ) is export {
-        horner-polynomial( [$a, $b, $c, $d, $e] )
-#       sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * $e))) }
-}
-
-sub horner-cubic($a, $b, $c, $d --> Sub ) is export {
-        horner-polynomial( [$a, $b, $c, $d] )
-#       sub ($x) { $a + $x * ($b + $x * ($c + $x * $d)) }
+sub horner-linear($a, $b --> Sub ) is export {
+        horner-polynomial( [$a, $b] )
 }
 
 sub horner-quadratic($a, $b, $c --> Sub ) is export {
         horner-polynomial( [$a, $b, $c] )
-#       sub ($x) { $a + $x * ($b + $x * $c) }
 }
 
-sub horner-linear($a, $b --> Sub ) is export {
-        horner-polynomial( [$a, $b] )
-#       sub ($x) { $a + $x * $b }
+sub horner-cubic($a, $b, $c, $d --> Sub ) is export {
+        horner-polynomial( [$a, $b, $c, $d] )
+}
+
+sub horner-quartic($a, $b, $c, $d, $e --> Sub ) is export {
+        horner-polynomial( [$a, $b, $c, $d, $e] )
+}
+
+sub horner-quintic($a, $b, $c, $d, $e, $f --> Sub ) is export {
+        horner-polynomial( [$a, $b, $c, $d, $e, $f] )
 }
 
 # if the above routines go away in favor of the below ones, copy
 # the comments over before deleting the above
 
-sub h7polynom($a, $b, $c, $d, $e, $f, $g, $h, $x ) is export {
-        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g, $h] ))($x)
+#| { $a + $x * $b }
+sub hlinear($x, $a, $b ) is export {
+        &(horner-polynomial( [$a, $b] ))($x)
 }
 
-sub h6polynom($a, $b, $c, $d, $e, $f, $g, $x ) is export {
-        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g] ))($x)
+#| { $a + $x * ($b + $x * $c) }
+sub hquadratic($x, $a, $b, $c ) is export {
+        &(horner-polynomial( [$a, $b, $c] ))($x)
 }
 
-sub hquintic($a, $b, $c, $d, $e, $f, $x ) is export {
-        &(horner-polynomial( [$a, $b, $c, $d, $e, $f] ))($x)
+#| { $a + $x * ($b + $x * ($c + $x * $d)) }
+sub hcubic($x, $a, $b, $c, $d ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d] ))($x)
 }
 
-#| make the others like this one
+#| { $a + $x * ($b + $x * ($c + $x * ($d + $x * $e))) }
 sub hquartic($x, $a, $b, $c, $d, $e ) is export {
         &(horner-polynomial( [$a, $b, $c, $d, $e] ))($x)
 }
 
-sub hcubic($a, $b, $c, $d, $x ) is export {
-        &(horner-polynomial( [$a, $b, $c, $d] ))($x)
+#| { $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f))) }
+sub hquintic($x, $a, $b, $c, $d, $e, $f ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f] ))($x)
 }
 
-sub hquadratic($a, $b, $c, $x ) is export {
-        &(horner-polynomial( [$a, $b, $c] ))($x)
+sub h6polynom($x, $a, $b, $c, $d, $e, $f, $g ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g] ))($x)
 }
 
-sub hlinear($a, $b, $x ) is export {
-        &(horner-polynomial( [$a, $b] ))($x)
+sub h7polynom($x, $a, $b, $c, $d, $e, $f, $g, $h ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g, $h] ))($x)
 }
 
 # convenience functions (deg-quadratic, etc may be added soon)

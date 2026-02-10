@@ -1,6 +1,6 @@
 unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
-use Math::Interpolate;          #= needed for delta-tee
-use Date::Calendar::Julian;     #= needed JD before 1582
+use Math::Horner;               #= for delta-tee
+use Date::Calendar::Julian;     #= for JDE before 1582
 
 # JD routines -- NOT FOR PUBLICATION
 # (the delta-tee routines are fine to publish though)
@@ -25,6 +25,7 @@ use Date::Calendar::Julian;     #= needed JD before 1582
 # of much of our testing code, Meeus gives TD data to begin with.)
 
 #my  constant DEBUG := ? %*ENV<DEBUG>;
+
 #|[
 #| In order to work Meeus's BCE examples, we're going to have to
 #| implement the polynomial approximations anyway.
@@ -47,22 +48,26 @@ use Date::Calendar::Julian;     #= needed JD before 1582
 #|      * after 2150            quadratic
 ]
 
-#| called like this: delta-tee($year+($month-0.5)/12)
+#| In the Horner polynomials, the first argument is the argument
+#| of the polynomial, and subsequent args are the coefficients
+#| in order from the constant coefficient to the coefficient of
+#| the highest-degree term.
+#| The sub is called like this: delta-tee($year+($month-0.5)/12)
 sub delta-tee( Real $ym) {
         do given $ym {
                 when $_ < -500 {
-#                       hquadratic(20, 0, 32, ($ym - 1820)/100)
+                       hquadratic(($ym-1820)/100, 20, 0, 32 )
                 }
                 when -500 <= $_ <  500 {
-#                       h6polynom(10583.6,
-#                                 -1014.41,
-#                                    33.78311,
-#                                    -5.952053,
-#                                    -0.1798452,
-#                                     0.022174192,
-#                                     0.0090316521,
-#                                     $ym/100
-#                       )
+                        h6polynom( $ym/100,
+                                 10583.6,
+                                 -1014.41,
+                                    33.78311,
+                                    -5.952053,
+                                    -0.1798452,
+                                     0.022174192,
+                                     0.0090316521
+                        )
                 }
                 when  500 <= $_ < 1600 {
                 }
@@ -127,9 +132,11 @@ sub delta-tee-interpolate( Real $ce-year) {
 }
 =end comment
 
-my  constant YEARLEN  :=     365.25;
-my  constant MONTHLEN :=      30.6001;
-our constant J2000    := 2451545.0;
+
+#constant J2000 is export := 2451545.0;
+   constant J2000    := 2451545.0;
+my constant YEARLEN  :=     365.25;
+my constant MONTHLEN :=      30.6001;
 
 #| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see
 #| how often Meeus actually uses it, and how. So far it's mostly jc().
@@ -207,6 +214,20 @@ sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
     requires it, right at the beginning for visibility
 ]
 
+#| I would like to deprecate this function, because all the subs
+#| that require their arg in this form should fix it themselves,
+#| but now that means adding the one-line snippet
+#|      my $T = ( $jde - J2000 ) / 36525;
+#| as the first line of *most* of the subs in Astro::Moon, and
+#| there will be a lot of more of these in time, I'm sure. It
+#| would also be contrary to the expectations of users coming to
+#| examine the code. (And if we don't do this, then we don't
+#| need to export J2000 outside of Astro::Time.)
+#| I still think this is a silly function. But it's an
+#| established convention.
+#|
+#| MIGHT WANT TO RENAME THIS TO jc2k OR SOMETHING THOUGH!
+#|
 #| Julian centuries since (or before if negative) J2000.0
 #| jc() accepts a :u flag (which defaults to True) which it just passes
 #| through to jde(), called internally. (jde() also imposes Julian

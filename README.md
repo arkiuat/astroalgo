@@ -132,6 +132,8 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * write explicit tests for Math::Horner
 
+* rename jc() to jc2k()
+
 * finish adding equation-of-time so you can test Astro::Sun::mean-longitude
 
 * add error checks to warn when near the edge of the range-of-accuracy,
