@@ -51,18 +51,18 @@ use Date::Calendar::Julian;     #= needed JD before 1582
 sub delta-tee( Real $ym) {
         do given $ym {
                 when $_ < -500 {
-                        hquadratic(20, 0, 32, ($ym - 1820)/100)
+#                       hquadratic(20, 0, 32, ($ym - 1820)/100)
                 }
                 when -500 <= $_ <  500 {
-                        h6polynom(10583.6,
-                                  -1014.41,
-                                     33.78311,
-                                     -5.952053,
-                                     -0.1798452,
-                                      0.022174192,
-                                      0.0090316521,
-                                      $ym/100
-                        )
+#                       h6polynom(10583.6,
+#                                 -1014.41,
+#                                    33.78311,
+#                                    -5.952053,
+#                                    -0.1798452,
+#                                     0.022174192,
+#                                     0.0090316521,
+#                                     $ym/100
+#                       )
                 }
                 when  500 <= $_ < 1600 {
                 }
@@ -93,6 +93,7 @@ sub delta-tee( Real $ym) {
         }
 }
 
+=begin comment
 #|[ Three-point interpolation doesn't really make sense for
 #| delta-tee, because the slope changes direction at random
 #| intervals. A simpler "interpolation" between two points would
@@ -124,6 +125,7 @@ sub delta-tee-interpolate( Real $ce-year) {
                 }
         }
 }
+=end comment
 
 my  constant YEARLEN  :=     365.25;
 my  constant MONTHLEN :=      30.6001;
@@ -194,8 +196,9 @@ sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
 --> Real) is export {
         $day += ((($second/60) + $minute)/60 + $hour)/24;
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
-        jd($year, $month, $day, :$j)   +    ( $u ??
-                delta-tee($year+($month-0.5)/12) !! 0 );
+        jd($year, $month, $day, :$j)
+#       jd($year, $month, $day, :$j)   +    ( $u ??
+#               delta-tee($year+($month-0.5)/12) !! 0 );
 }
 
 #|[ Instead of defining redundant jmil() and jmyr() subs here, the plan

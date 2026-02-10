@@ -105,7 +105,40 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* add ∆T functions (both directions) to Astro::Time, and add jde()
+* change the horner polynomial functions (and their uses in
+  Astro::Moon and possibly Astro::Obliquity) so that instead of
+  taking the coefficients and producing a sub that does the thing,
+  they take the coefficients *and* the argument, and just do the
+  thing.
+
+* add ∆T functions (both directions) to Astro::Time
+
+* add an augmented DateTime class that is labeled with an
+  enumeration of <UT TT> and possibly TAI, UTC, GPS, and others.
+  For this purpose we are (so far) considering UT==UT1 and TT==TDB
+  (and ET and TDT and Meeus's TD). The "augmentation" might be
+  that the new class *has* a DateTime instead of *does*
+  DateTime. (Recall delegation of method calls?)
+
+* add functions to get DateTime back from jd and jde
+
+* division of labor between jde() and jd() still needs to be thought
+  through and developed better
+
+* write additional tests for jd() (more BCE years etc, dates in 1582, etc),
+  and write more jde()-specific tests
+
+* sidereal time & transformation of coordinates
+
+* write explicit tests for Math::Horner
+
+* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
+
+* add error checks to warn when near the edge of the range-of-accuracy,
+  and to fail when well outside of it.  Provide a :force option
+  to quiet the warning and turn the failure into a warning.  See
+  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
+  example of this.
 
 * limit false precision by returning
     Math::Angle.new(:rad( $result.rad.round($p)))
@@ -123,19 +156,8 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   Astro::Moon::mean-longitude(jc(2026,2,3), :f). Only the latter will do the
   rounding specified above.
 
-* add functions to get DateTime back from jd and jde
-
-* write additional tests for jd() (more BCE years etc, dates in 1582, etc)
-
-* add error checks to warn when near the edge of the range-of-accuracy,
-  and to fail when well outside of it.  Provide a :force option
-  to quiet the warning and turn the failure into a warning.  See
-  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
-  example of this.
-
-* sidereal time & transformation of coordinates
-
-* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
+* rewrite the last two bullet points into a single unified
+  bullet point
 
 * working on code for correct handling of significant figures
   (i. e. eliminating false precision whereever possible) This
@@ -151,8 +173,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
-* write explicit tests for Math::Horner
-
 ### completed
 
 * adding turns and HMS to Math::Angle
@@ -162,3 +182,7 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * the lower-accuracy version of nutation & obliquity
 
 * Astro::Moon now gives the long, lat, and distance of the Moon
+
+* add jde(), developing distinction between jd() and jde()
+  functions
+

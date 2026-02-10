@@ -12,15 +12,23 @@ sub norm( Math::Angle $a --> Math::Angle ) {
 
 #| Lp - mean longitude of the Moon
 sub moon-mean-longitude( $jc --> Math::Angle ) is export {
-        do with horner-quartic(  218.3164477,
-                              481267.88123421,
-                                  -0.0015786,
-                                   1/  538841,
-                                   1/65194000
-        ) -> &quartic {
-                norm( Math::Angle.new(:deg( &quartic($jc) )) )
-        }
+        norm( Math::Angle.new(:deg( hquartic( $jc,
+                                              218.3164477,
+                                           481267.88123421,
+                                              -0.0015786,
+                                               1/  538841,
+                                               1/65194000,
+        ) )) )
 }
+#       do with horner-quartic(  218.3164477,
+#                             481267.88123421,
+#                                 -0.0015786,
+#                                  1/  538841,
+#                                  1/65194000
+#       ) -> &quartic {
+#               norm( Math::Angle.new(:deg( &quartic($jc) )) )
+#       }
+#
 
 #| D - the separation angle between Moon and Sun
 sub moon-sun-mean-elongation( $jc --> Math::Angle  ) is export {

@@ -72,7 +72,8 @@ sub hquintic($a, $b, $c, $d, $e, $f, $x ) is export {
         &(horner-polynomial( [$a, $b, $c, $d, $e, $f] ))($x)
 }
 
-sub hquartic($a, $b, $c, $d, $e, $x ) is export {
+#| make the others like this one
+sub hquartic($x, $a, $b, $c, $d, $e ) is export {
         &(horner-polynomial( [$a, $b, $c, $d, $e] ))($x)
 }
 
