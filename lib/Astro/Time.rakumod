@@ -19,93 +19,131 @@ use Date::Calendar::Julian;     #= needed JD before 1582
 # Meeus 1998. Everything in this file is from Chapter 7, "Julian Day"
 
 # Probably will add Chapter 10, "Dynamical Time and Universal Time" to this
-# module as well because we are usually going from Gregorian and UT to JD and
-# TD (see below) in one go, and likewise from JD in TD to Gregorian in UT.
-# (Although in the worked examples that Meeus gives that form the basis of much
-# of our testing code, Meeus gives TD data to begin with.)
+# module as well because we are usually going from Gregorian and UT to JD
+# and TD (see below) in one go, and likewise from JD in TD to Gregorian in
+# UT. (Although in the worked examples that Meeus gives that form the basis
+# of much of our testing code, Meeus gives TD data to begin with.)
 
 #my  constant DEBUG := ? %*ENV<DEBUG>;
+#|[
+#| In order to work Meeus's BCE examples, we're going to have to
+#| implement the polynomial approximations anyway.
+#| source: https://eclipse.gsfc.nasa.gov/LEcat5/deltatpoly.html
+#| These divide intervals specified as
+#|      * before -500 (501 BCE) quadratic
+#|      * -500 to +500          degree-6
+#|      *  500 to 1600          degree-6
+#|      * 1600 to 1700          cubic
+#|      * 1700 to 1800          quartic
+#|      * 1800 to 1860          degree-7
+#|      * 1860 to 1900          quintic
+#|      * 1900 to 1920          quartic
+#|      * 1920 to 1941          cubic
+#|      * 1941 to 1961          cubic
+#|      * 1961 to 1986          cubic
+#|      * 1986 to 2005          quintic
+#|      * 2005 to 2050          quadratic
+#|      * 2050 to 2150          quadratic
+#|      * after 2150            quadratic
+]
 
-#| the table in Meeus's book goes back to 1620, but only for
-#| even years. Our usno.navy.mil file does every six months at
-#| greater precision, but only goes back to 1657.
-my constant %DELTA-TEE-PRE1657 := Hash[Real].new:
-        1620 => 121,
-        1622 => 112,
-        1624 => 103,
-        1626 =>  95,
-        1628 =>  88,
-        1630 =>  82,
-        1632 =>  77,
-        1634 =>  72,
-        1636 =>  68,
-        1638 =>  63,
-        1640 =>  60,
-        1642 =>  56,
-        1644 =>  53,
-        1646 =>  51,
-        1648 =>  48,
-        1650 =>  46,
-        1652 =>  44,
-        1654 =>  42,
-        1656 =>  40,
-        1656 =>  38;
-
-#| Now you are keeping your big file of historic_deltat.data
-#| downloaded from usno.navy.mil in your resources directory,
-#| so now to use it you'll need to how to access the RESOURCE
-#| stuff in Raku modules.
-my %USNO-DELTA-T;
-for %?RESOURCES<historic_deltat>.lines {
-        next if /^\s/;
-        my ($fracyear, $delta) = .words[0, 1];
-        %USNO-DELTA-T<$fracyear> = $delta
-}
-
-
-#| $ce-year is year + ((month - 0.5)/12)
-#| returns fraction of a day, not seconds (for now: will rethink this)
-sub delta-tee( Real $ce-year) {
-        # we need three values for interpolation, so we look up
-        # the first two to get started
-        my (@val, $val1, $val2, $result);
-        with $ce-year.floor + 0.5 -> $m {
-                $val1 = %USNO-DELTA-T<$m - 0.5>;
-                $val2 = %USNO-DELTA-T<$m>;
-                given $ce-year {
-                        when $_ > $m {
-                                @val = $val1, $val2, %USNO-DELTA-T<$m + 0.5>
-                        }
-                        when $_ = $m {
-                                return $val2/(60*60*24)
-                        }
-                        when $_ < $m {
-                                @val = %USNO-DELTA-T<$m + 1>, $val1, $val2
-                        }
+#| called like this: delta-tee($year+($month-0.5)/12)
+sub delta-tee( Real $ym) {
+        do given $ym {
+                when $_ < -500 {
+                        hquadratic(20, 0, 32, ($ym - 1820)/100)
+                }
+                when -500 <= $_ <  500 {
+                        h6polynom(10583.6,
+                                  -1014.41,
+                                     33.78311,
+                                     -5.952053,
+                                     -0.1798452,
+                                      0.022174192,
+                                      0.0090316521,
+                                      $ym/100
+                        )
+                }
+                when  500 <= $_ < 1600 {
+                }
+                when 1600 <= $_ < 1700 {
+                }
+                when 1700 <= $_ < 1800 {
+                }
+                when 1800 <= $_ < 1860 {
+                }
+                when 1860 <= $_ < 1900 {
+                }
+                when 1900 <= $_ < 1920 {
+                }
+                when 1920 <= $_ < 1941 {
+                }
+                when 1941 <= $_ < 1961 {
+                }
+                when 1961 <= $_ < 1986 {
+                }
+                when 1986 <= $_ < 2005 {
+                }
+                when 2005 <= $_ < 2050 {
+                }
+                when 2050 <= $_ < 2150 {
+                }
+                when 2150 <= $_ {
                 }
         }
-        interpolate3($ce-year - @val[1], @val) / (60*60*24)
+}
+
+#|[ Three-point interpolation doesn't really make sense for
+#| delta-tee, because the slope changes direction at random
+#| intervals. A simpler "interpolation" between two points would
+#| make sense though.
+]
+#| $ce-year is year + ((month - 0.5)/12)
+#| returns fraction of a day, not seconds (for now: will rethink this)
+sub delta-tee-interpolate( Real $ce-year) {
+#       state %DELTA-T;
+#       for %?RESOURCES<historic_deltat>.lines {
+#               next if /^\s/;
+#               my ($fracyear, $delta) = .words[0, 1];
+#               %DELTA-T<$fracyear> = $delta
+#       }
+        my $m = $ce-year.floor + 0.5;
+        my $delta0 = %DELTA-T{$m};
+        my $delta1;
+        given $ce-year {
+                when $_ < $m {
+                        $delta1 = %DELTA-T<$m - 0.5>;
+                        return $delta0 + ($delta1 - $delta0) * ($m - $_)
+                }
+                when $_ == $m {
+                        return $delta0/(60*60*24)
+                }
+                when $_ < $m {
+                        $delta1 = %DELTA-T<$m + 0.5>;
+                        return $delta1 + ($delta0 - $delta1) * ($_ - $m)
+                }
+        }
 }
 
 my  constant YEARLEN  :=     365.25;
 my  constant MONTHLEN :=      30.6001;
 our constant J2000    := 2451545.0;
 
-#| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see how
-#| often Meeus actually uses it, and how. So far it's mostly jc().
+#| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see
+#| how often Meeus actually uses it, and how. So far it's mostly jc().
 #|
 #| This implementation assumes that the args fed to it are Gregorian TT
 #| (which is usually the case for Meeus's examples)
-#| TODO add two named arguments indicating whether provided positional args are:
+#| TODO add two named arguments indicating whether provided positional args
+#| are:
 #|      1.) whether args have been corrected from UT to TT Bool :$u = False
 #|      2.) julian or gregorian calendar Bool :$j = False
 #| we'll need to implement delta-T in order to implement :u
 #|
-#| The constant 578140 corresponds (by the arithmetic used) to a day in the gap
-#| between 1582-10-04 and 1582-10-15.
+#| The constant 578140 corresponds (by the arithmetic used) to a day in the
+#| gap between 1582-10-04 and 1582-10-15.
 #| NEVER use div on non-int args
 sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day    = 1,
-        Real $hour = 0,     Real $minute = 0,        Real $second = 0,
         Bool :$j = False    #= date args are Julian calendar (not Gregorian)
 --> Real ) is export {
         if $year < -4712 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
@@ -115,7 +153,6 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day    = 1,
           ( YEARLEN * ($year  + 4716)).floor
         + (MONTHLEN * ($month +    1)).floor
         +              $day
-        + ((($second/60) + $minute)/60 + $hour)/24
         + ( $j ?? 0 !! non-greg-leaps($year) )
         - 1524.5
 }
@@ -150,10 +187,12 @@ sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day    = 1,
 #| More unusual calls:
 #|     :!j :!u          Gregorian TT (unusual, forces Greg < 1582)
 #|      :j :!u          Julian-calendar TT (highly unusual)
-sub jde( Int $year = 1, Int $month = 1, Real $day = 1,
+sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
+         Real $hour = 0, Real $minute = 0, Real $second = 0,
          Bool :$u = True,       #= date args are UT (not TD)
          Bool :$j is copy       #= optional, no default
 --> Real) is export {
+        $day += ((($second/60) + $minute)/60 + $hour)/24;
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
         jd($year, $month, $day, :$j)   +    ( $u ??
                 delta-tee($year+($month-0.5)/12) !! 0 );
@@ -161,13 +200,13 @@ sub jde( Int $year = 1, Int $month = 1, Real $day = 1,
 
 #|[ Instead of defining redundant jmil() and jmyr() subs here, the plan
     is to supply an arg of jc()/10 for jmil and jc()/100 for jmyr
-    or EVEN BETTER, divide by 10 or 100 inside the odd function that requires
-    it, right at the beginning for visibility
+    or EVEN BETTER, divide by 10 or 100 inside the odd function that
+    requires it, right at the beginning for visibility
 ]
 
 #| Julian centuries since (or before if negative) J2000.0
-#| jc() accepts a :u flag (which defaults to True) which it just passes through
-#| to jde(), called internally. (jde() also imposes Julian
+#| jc() accepts a :u flag (which defaults to True) which it just passes
+#| through to jde(), called internally. (jde() also imposes Julian
 #| calendar before, and Gregorian calendar after, October 1582.
 #| think about providing a passed-thru :j flag!)
 #| For TT Gregorian (which is usually the case for Meeus's examples),
@@ -186,7 +225,8 @@ sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0,
 #|      B, C, & E are now respectively $J, $Y, & $M
 #|      I didn't name A ($J - 1524) nor D (($Y * YEARLEN).floor)
 #|      Meeus didn't assign a letter to B - D, which I've named $doy
-#|      NEVER use div with non-integer arguments; that Raku allows this is a bug.
+#|      NEVER use div with non-integer arguments; that Raku allows this is a
+#|      bug. (There's a new module that fixes this though!)
 our sub roman-date( Real $jd is copy --> List ) is export {
         if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
         my $DF; ($jd, $DF) = do with $jd + 0.5 { .floor, $_ % 1 }
@@ -195,10 +235,10 @@ our sub roman-date( Real $jd is copy --> List ) is export {
                         1 + $_ - $_ div 4
                 }
         }
-        my $J   =  $jd  + 1524 + ($jd < 2299161 ?? 0 !! non-greg-leaps($jd));
-        my $Y   = (($J  - 122.1) /  YEARLEN).floor;     #= div won't work here
+        my $J = $jd + 1524 + ($jd < 2299161 ?? 0 !! non-greg-leaps($jd));
+        my $Y   = (($J  - 122.1) /  YEARLEN).floor;   #= div won't work here
         my $doy =   $J  -    ($Y *  YEARLEN).floor;
-        my $M   = ($doy          / MONTHLEN).floor;     #= div won't work here
+        my $M   = ($doy          / MONTHLEN).floor;   #= div won't work here
         my $d   =  $doy -    ($M * MONTHLEN).floor + $DF;
         my $m   =   $M  - ($M < 14 ??    1 !!   13);
         my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);

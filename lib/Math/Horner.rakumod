@@ -40,7 +40,6 @@ sub horner-quintic($a, $b, $c, $d, $e, $f --> Sub ) is export {
 sub horner-quartic($a, $b, $c, $d, $e --> Sub ) is export {
         horner-polynomial( [$a, $b, $c, $d, $e] )
 #       sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * $e))) }
-
 }
 
 sub horner-cubic($a, $b, $c, $d --> Sub ) is export {
@@ -58,6 +57,36 @@ sub horner-linear($a, $b --> Sub ) is export {
 #       sub ($x) { $a + $x * $b }
 }
 
+# if the above routines go away in favor of the below ones, copy
+# the comments over before deleting the above
+
+sub h7polynom($a, $b, $c, $d, $e, $f, $g, $h, $x ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g, $h] ))($x)
+}
+
+sub h6polynom($a, $b, $c, $d, $e, $f, $g, $x ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g] ))($x)
+}
+
+sub hquintic($a, $b, $c, $d, $e, $f, $x ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f] ))($x)
+}
+
+sub hquartic($a, $b, $c, $d, $e, $x ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e] ))($x)
+}
+
+sub hcubic($a, $b, $c, $d, $x ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d] ))($x)
+}
+
+sub hquadratic($a, $b, $c, $x ) is export {
+        &(horner-polynomial( [$a, $b, $c] ))($x)
+}
+
+sub hlinear($a, $b, $x ) is export {
+        &(horner-polynomial( [$a, $b] ))($x)
+}
 
 # convenience functions (deg-quadratic, etc may be added soon)
 

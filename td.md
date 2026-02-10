@@ -106,6 +106,39 @@ more after that), ∆T in nychthemera is 69/86400 = 23/28800, which
 works out to 0.00079861. Likewise, when converting back from our
 calculations, ∆T must be subtracted to report ordinary civil time.
 
+∆T   = TT  - UT1                  (TT fka TDT fka ET)
+DUT1 = UT1 - UTC
+L    = (DUT1 + ∆T) - 42.184 s       (L is the number of leap seconds elapsed)
+∆T   = TT - UT1
+∆T   = L - DUT1    + 42.184 s
+
+UT1  = TT  - ∆T
+UT1  = TAI + DUT1 - (L + 10 s)
+UT1  = TAI - ∆T + 32.184 s 
+
+TT   = UT1 + ∆T
+TT   = TAI      + 32.184 s
+TT   = UTC + L  + 42.184 s
+TT   = UTC + DUT1 + ∆T
+
+TAI  = UTC + L         + 10 s
+TAI  = TT              - 32.184 s
+TAI  = UT1 + ∆T        - 32.184 s
+TAI  = UTC + ∆T + DUT1 - 32.184 s
+
+UTC  =  TT - L - 42.184 s
+UTC  = TAI - L - 10 s
+
+TAI  = TT       - 32.184 s
+
+L    = TAI - UTC - 10 s
+L    = TT  - UTC - 42.184 s
+∆T   = TT - (UTC + DUT1)
+
+UTC  = UT1 - DUT1
+UT1  = TT  + DUT1 - L - 42.184 s
+UT1  = TAI + DUT1 - L - 10 s
+UT1  = UTC + DUT1
 
 ## ToDos
 
