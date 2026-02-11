@@ -26,40 +26,30 @@ use Date::Calendar::Julian;     #= for JDE before 1582
 
 #my  constant DEBUG := ? %*ENV<DEBUG>;
 
-#|[
-#| In order to work Meeus's BCE examples, we're going to have to
-#| implement the polynomial approximations anyway.
-#| source: https://eclipse.gsfc.nasa.gov/LEcat5/deltatpoly.html
-#| These divide intervals specified as
-#|      * before -500 (501 BCE) quadratic
-#|      * -500 to +500          degree-6
-#|      *  500 to 1600          degree-6
-#|      * 1600 to 1700          cubic
-#|      * 1700 to 1800          quartic
-#|      * 1800 to 1860          degree-7
-#|      * 1860 to 1900          quintic
-#|      * 1900 to 1920          quartic
-#|      * 1920 to 1941          cubic
-#|      * 1941 to 1961          cubic
-#|      * 1961 to 1986          cubic
-#|      * 1986 to 2005          quintic
-#|      * 2005 to 2050          quadratic
-#|      * 2050 to 2150          quadratic
-#|      * after 2150            quadratic
-]
+#| I'd like to supplement this with actual table lookup for a
+#| small range of years in the immediate past; if I do this,
+#| this sub should be renamed and delta-tee will be a wrapper
+#| sub that dispatches to the table-lookup for the narrow range
+#| and to this sub for domain outside of that range.
+#| BEFORE YOU DO THIS, THOUGH, YOU SHOULD generate a comparison table
+#| from this function and see how it compares to the tables that you
+#| have, and in which ranges the error is worse or better.
+#| BUT IN ANY CASE, use table lookups for any that you have
+#| available after 2004, because the approximations presented
+#| here for 2005 and later are based on projections and not historical
+#| data.
 
-#| In the Horner polynomials, the first argument is the argument
-#| of the polynomial, and subsequent args are the coefficients
-#| in order from the constant coefficient to the coefficient of
-#| the highest-degree term.
-#| The sub is called like this: delta-tee($year+($month-0.5)/12)
-sub delta-tee( Real $ym) {
-        do given $ym {
+#| polynomial approximations to ΔT
+#| sourced from https://eclipse.gsfc.nasa.gov/LEcat5/deltatpoly.html and
+#| https://pymeeus.readthedocs.io/en/latest/_modules/pymeeus/Epoch.html
+#| These in turn are derived from Morrison and Stephenson 2004.
+sub delta-tee( Int $year, Int $month ) {
+        do given my $ym = $year + ($month - 0.5) / 12 {
                 when $_ < -500 {
-                       hquadratic(($ym-1820)/100, 20, 0, 32 )
+                       hquadratic( ($ym - 1820) / 100, -20, 0, 32 )
                 }
                 when -500 <= $_ <  500 {
-                        h6polynom( $ym/100,
+                        h6polynom( $ym / 100,
                                  10583.6,
                                  -1014.41,
                                     33.78311,
@@ -70,39 +60,108 @@ sub delta-tee( Real $ym) {
                         )
                 }
                 when  500 <= $_ < 1600 {
+                        h6polynom( ($ym - 1000) / 100,
+                                   1574.2,
+                                   -556.01,
+                                     71.23472,
+                                      0.319781,
+                                     -0.8503463,
+                                     -0.005050998,
+                                      0.0083572073
+                        )
                 }
                 when 1600 <= $_ < 1700 {
+                        hcubic( $ym - 1600, 120, -0.9808, -0.01532, 1/7129 )
                 }
                 when 1700 <= $_ < 1800 {
+                        hquartic( $ym - 1700,
+                                    8.83,
+                                    0.1603,
+                                   -0.0059285,
+                                    0.00013336,
+                                   -1/1174000
+                        )
                 }
                 when 1800 <= $_ < 1860 {
+                        h7polynom( $ym - 1800,
+                                    13.72,
+                                    -0.332447,
+                                     0.0068612,
+                                     0.0041116,
+                                    -0.00037436,
+                                     0.0000121272,
+                                    -0.0000001699,
+                                     0.000000000875
+                        )
                 }
                 when 1860 <= $_ < 1900 {
+                        hquintic( $ym - 1860,
+                                    7.62,
+                                    0.5737,
+                                   -0.251754,
+                                    0.01680668,
+                                   -0.0004473624,
+                                    1/233174
+                        )
                 }
                 when 1900 <= $_ < 1920 {
+                        hquartic( $ym - 1900,
+                                   -2.79,
+                                    1.494119,
+                                   -0.0598939,
+                                    0.0061966,
+                                   -0.000197
+                        )
                 }
                 when 1920 <= $_ < 1941 {
+                        hcubic( $ym - 1920,
+                                 21.20,
+                                  0.84493,
+                                 -0.076100,
+                                  0.0020936
+                        )
                 }
                 when 1941 <= $_ < 1961 {
+                        hcubic( $ym - 1950, 29.07, 0.407, -1/233, 1/2547 )
                 }
                 when 1961 <= $_ < 1986 {
+                        hcubic( $ym - 1975, 45.45, 1.067, -1/260, -1/718 )
                 }
                 when 1986 <= $_ < 2005 {
+                        hquintic( $ym - 2000,
+                                   63.86,
+                                    0.3345,
+                                   -0.060374,
+                                    0.0017275,
+                                    0.000651814,
+                                    0.00002373599
+                        )
                 }
+             #| NOTE the rest of these are future projections made in 2005
+             #| so definitely use table-lookup for any dates where you have
+             #| it available after 2004
                 when 2005 <= $_ < 2050 {
+                        hquadratic( $ym - 2000, 62.92, 0.32217, 0.005589 )
                 }
                 when 2050 <= $_ < 2150 {
+                        -20
+                      +  32      * (($ym - 1820) / 100) ** 2
+                      -   0.5628 *  (2150 - $ym)
                 }
                 when 2150 <= $_ {
+                        -20
+                      +  32      * (($ym - 1820) / 100) ** 2
                 }
+                default { fail "it should be impossible to reach here" }
         }
 }
 
 =begin comment
-#|[ Three-point interpolation doesn't really make sense for
-#| delta-tee, because the slope changes direction at random
-#| intervals. A simpler "interpolation" between two points would
-#| make sense though.
+#|[ Three-point interpolation doesn't really make sense for delta-tee,
+#|  because the slope changes direction at random points and intervals.
+#|  A simpler "interpolation" between two points would make sense though.
+#|  This one might eventually become the restricted-range table-lookup
+#|  mentioned above.
 ]
 #| $ce-year is year + ((month - 0.5)/12)
 #| returns fraction of a day, not seconds (for now: will rethink this)
@@ -203,9 +262,8 @@ sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
 --> Real) is export {
         $day += ((($second/60) + $minute)/60 + $hour)/24;
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
-        jd($year, $month, $day, :$j)
-#       jd($year, $month, $day, :$j)   +    ( $u ??
-#               delta-tee($year+($month-0.5)/12) !! 0 );
+#       jd($year, $month, $day, :$j)
+        jd($year, $month, $day, :$j) + ( $u ?? delta-tee($year, $month) !! 0 );
 }
 
 #|[ Instead of defining redundant jmil() and jmyr() subs here, the plan
