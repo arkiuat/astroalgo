@@ -12,6 +12,12 @@ my %*SUB-MAIN-OPTS =
   :bundling,                   # allow bundling of named arguments
 ;
 
+
+=begin comment
+FOR NOW, just write out a table of delta-tees from the NASA polynomials,
+1960 - 2026
+=end comment
+
 #sub MAIN( $yy, $mm, $dd, $rr?, Bool :$n = False ) {
 #       # the args are all going to come in as immutable IntStr, so...
 #       my ($y, $m, $d, $repeat) = ($yy, $mm, $dd, $rr).map: *.Int;
@@ -19,19 +25,22 @@ my %*SUB-MAIN-OPTS =
 #       if $n { $y *= -1 }      #= implement a simple negative-sign flag
 sub MAIN() {
         my (%d);
-        my $f = '/Users/arkiuat/a/astroalgo/resources/historic_deltat';
+        my $f = '/Users/arkiuat/a/astroalgo/resources/sauter.work';
+        my $g = '/Users/arkiuat/a/astroalgo/resources/usno.work';
         for $f.IO.lines.map:{.words} {
-                next unless /^\d*\s*\d/;
                 my @v = @$_.map: {.Real};
                 my $ym = @v[0];
-                %d{$ym}<h> = @v[1];
-                %d{$ym}<he> = @v[2];
-                %d{$ym}<p> = delta-tee($ym);
+                %d{$ym}<s> = @v[1];
         }
-        for %d.keys.sort {
-                printf "%5.1f  %4.3f  %4.3f   % 2.0f%%\n",
-                        $_,   %d{$_}<h>, %d{$_}<p>,
-                        100*( %d{$_}<h> - %d{$_}<p> ) / %d{$_}<he>
+        for $g.IO.lines.map:{.words} {
+                my @v = @$_.map: {.Real};
+                my $ym = @v[0];
+                %d{$ym}<u> = @v[1];
+        }
+        for %d.keys.sort.reverse {
+                next unless defined %d{$_}<u> and defined %d{$_}<s>;
+                printf "%6.1f   %4.3f   %4.3f    %4.3f\n",
+                        $_,   %d{$_}<u>, %d{$_}<s>, %d{$_}<u> - %d{$_}<s>
         }
         # add to this:
         # Astro::Time::delta-tee($ym)

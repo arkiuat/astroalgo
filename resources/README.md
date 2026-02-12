@@ -1,3 +1,9 @@
+At this point we probably want to extract the Meeus values that I've
+typed in into a separate source file, which may or may not later be
+added to. Keeping the sources separate, and programmatically combining
+and collating them, seems to be the way to go.
+
+
 The leap seconds table gives the count for each leap second, in
 the style of "Unix time," except that this is of course not Unix
 time (which ignores leap seconds).  This is a count of TAI seconds

@@ -14,15 +14,16 @@ use Date::Calendar::Julian;     #= for JDE before 1582
 # the IAU recommends that JD representation be used only for TD
 # and not UT, so the conversion to TD should be done before
 # calling jd(). (jde() does this.)
+# HOWEVER IN THE LONG RUN, WE NEED TO MERGE THEM. JD notation
+# should never be used for UT, only for ET.
+# (Although in the worked examples that Meeus gives that form the basis
+# of much of our testing code, Meeus gives TD data to begin with: this
+# highly artificial reason is the only reason we need a jd fxn that
+# *doesn't* simultaneously convert UT to ET.)
 
 # The subroutine header references are formula number and page number in
 # Meeus 1998. Everything in this file is from Chapter 7, "Julian Day"
 
-# Probably will add Chapter 10, "Dynamical Time and Universal Time" to this
-# module as well because we are usually going from Gregorian and UT to JD
-# and TD (see below) in one go, and likewise from JD in TD to Gregorian in
-# UT. (Although in the worked examples that Meeus gives that form the basis
-# of much of our testing code, Meeus gives TD data to begin with.)
 
 #my  constant DEBUG := ? %*ENV<DEBUG>;
 
