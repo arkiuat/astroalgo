@@ -15,7 +15,7 @@ my %*SUB-MAIN-OPTS =
 
 =begin comment
 FOR NOW, just write out a table of delta-tees from the NASA polynomials,
-1960 - 2026
+1985 - 2026  (the polynomials have the lowest error for the most recent dates)
 =end comment
 
 #sub MAIN( $yy, $mm, $dd, $rr?, Bool :$n = False ) {
@@ -24,6 +24,33 @@ FOR NOW, just write out a table of delta-tees from the NASA polynomials,
 #       $repeat //= 42;
 #       if $n { $y *= -1 }      #= implement a simple negative-sign flag
 sub MAIN() {
+        say 'Year     usno sauter avg   polynom poly-err';
+        my $f = '/Users/arkiuat/a/astroalgo/resources/sauter-usno-collate';
+        for $f.IO.lines.map:{.words} {
+                my @v = @$_.map: {.Real};
+                with delta-tee(@v[0]) {
+                     my $avg = ((@v[1] + @v[2]) / 2).round(1);
+                     printf "%6.1f   % 3s  % 3s   % 3s     % 3s  %5.1f%%\n",
+                        @v[0],   @v[1].round(1), @v[2].round(1),
+                        $avg.round(1), $_.round(1), 100*($_ - $avg)/$avg
+                }
+        }
+        # add to this:
+        # the result of Meeus polynomial meeus-delta($ym)
+}
+
+=begin comment
+sub meeus-delta($ym) {
+        my $t = ($ym - 2000) / 100;
+        do given $ym {
+                when $_ < 948 {
+                        2177 + $t * (497 + $t * 44.1)
+                }
+                when 948 <= $_ < 1600
+}
+=end comment
+
+sub collate-sources() {
         my (%d);
         my $f = '/Users/arkiuat/a/astroalgo/resources/sauter.work';
         my $g = '/Users/arkiuat/a/astroalgo/resources/usno.work';
@@ -42,20 +69,18 @@ sub MAIN() {
                 printf "%6.1f   %4.3f   %4.3f    %4.3f\n",
                         $_,   %d{$_}<u>, %d{$_}<s>, %d{$_}<u> - %d{$_}<s>
         }
-        # add to this:
-        # Astro::Time::delta-tee($ym)
-        # the result of Meeus polynomial
 }
 
-=begin comment
-sub meeus-delta($ym) {
-        my $t = ($ym - 2000) / 100;
-        do given $ym {
-                when $_ < 948 {
-                        2177 + $t * (497 + $t * 44.1)
-                }
-                when 948 <= $_ < 1600
+sub generate-polynom-deltas() {
+        for 1660, 1670, 1680 ... 1800 {
+                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+        }
+        for 1801..1950 {
+                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+        }
+        for 1950.5, 1951, 1951.5 ... 1984.5 {
+                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+        }
 }
-=end comment
 
 # vi: expandtab shiftwidth=8

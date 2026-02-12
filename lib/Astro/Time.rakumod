@@ -165,6 +165,7 @@ sub delta-tee( Real $ym --> Real ) is export {
 
 #| wrapper function for when we want the ΔT as fractional day
 #| and don't want to bother with doing arithmetic on the args
+#| This is called in sub jde()
 sub deltaT($y, $m) { delta-tee($y + ($m - 0.5)/12) / (60*60*24) }
 
 
@@ -215,6 +216,8 @@ my constant MONTHLEN :=      30.6001;
 #|
 #| This implementation assumes that the args fed to it are Gregorian TT
 #| (which is usually the case for Meeus's examples)
+#| NOTE NEVER use this on UT args: call jde() instead!!
+#|
 #| TODO add two named arguments indicating whether provided positional args
 #| are:
 #|      1.) whether args have been corrected from UT to TT Bool :$u = False

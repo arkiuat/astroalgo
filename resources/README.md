@@ -1,3 +1,79 @@
+# ΔT, leap seconds, and length-of-day
+
+These are dependent on table-lookups, at least for those periods
+of time in which we have accurate data which isn't precisely
+matched by polynomial approximations.
+
+## data ranges
+
+ALSO SEE NEWLY FOUND USNO SOURCES FOR MORE RECENT DATES THAN 1984.5!!
+
+Different sources have different ranges, frequencies, and
+precisions:
+
+source                         range          frequency  precision
+                                               (years)      (s)
+----------------------     ---------------   ----------- ---------
+leap seconds               1972 to present        0.5       1
+Sauter 5                   1951 to 2019           0.5       0.01
+Meeus 1998, Table 10.A     1620 to 2010           2         0.1
+usno.mil 4                 1956 to 1984.5         0.5       0.001
+usno.mil 3                 1820 to 1955.5         0.5       0.01
+Sauter 4                   1851 to 1950           1         0.01
+Sauter 3                   1800 to 1850           1         0.1
+usno.mil 2                 1720 to 1819.5         0.5       0.1
+Sauter 2                   1600 to 1790          10         1
+usno.mil 1                 1657 to 1719.5         0.5       1
+Sauter 1                  -2000 to 1500         100        10
+
+
+### range overlaps
+
+1 source    2019-present
+2 sources   2010-2019
+3 sources   1985-2010
+4 sources   1972-1984.5
+3 sources   1657-1972
+2 sources   1620-1656
+1 source   -2000-1620
+
+### range overlap detail
+
+1 leap-seconds only           2019-present    constant 69
+2 leap-seconds and Sauter 5:  2010-2019
+3 both the above and Meeus:   1985-2010
+4 above three and usno.mil 4: 1972-1984.5     most overlap
+3 above 4 less leaps:         1956-1972
+3 same but usno.mil 3         1951-1955.5
+3 same but Sauter 4           1851-1950
+3 same but Sauter 3           1820-1850
+3 same but usno.mil 2         1790-1819.5
+3 same but Sauter 2           1720-1790
+3 same but usno.mil 1         1657-1719.5
+2 Sauter 2, Meeus             1620-1656
+1 Sauter 2                    1600-1620
+1 Sauter 1                   -2000-1500
+
+
+
+So for the data sources you have so far, you'd need max four (4) columns
+
+Meeus data will need to be entered by hand, apparently.
+
+
+
+## sources
+
+### found more recently
+
+    https://maia.usno.navy.mil/ser7/deltat.preds
+    https://maia.usno.navy.mil/ser7/deltat.data
+
+These fill in the data after 1984.5, where USNO's historic data
+ends.
+
+### found earlier
+
 At this point we probably want to extract the Meeus values that I've
 typed in into a separate source file, which may or may not later be
 added to. Keeping the sources separate, and programmatically combining
@@ -30,8 +106,9 @@ before 1972 based on John Sauter's 2026 paper:
 
     `https://www.systemeyescomputerstore.com/leap_seconds/proleptic_UTC.pdf`
 
-Sauter's paper says "Using historical records of astronomical observations,
-F. R. Stephenson, L. V. Morrison, C. Y. Hohenkerk, and M. Zawilski have estimated
-the values of ΔT from the year −2000 to 2500 [Stephenson et al., 2016]." and this
-is the apparent source of these values (a URL given for a publication
-of this was a deadlink at the time of this writing).
+Sauter's paper says "Using historical records of astronomical
+observations, F. R. Stephenson, L. V. Morrison, C. Y. Hohenkerk, and
+M. Zawilski have estimated the values of ΔT from the year −2000 to 2500
+[Stephenson et al., 2016]." and this is the apparent source of these
+values (a URL given for a publication of this was a deadlink at the
+time of this writing).
