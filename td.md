@@ -106,39 +106,49 @@ more after that), ∆T in nychthemera is 69/86400 = 23/28800, which
 works out to 0.00079861. Likewise, when converting back from our
 calculations, ∆T must be subtracted to report ordinary civil time.
 
-∆T   = TT  - UT1                  (TT fka TDT fka ET)
+definitions (note that UTC is undefined before 1970 (?))
+
+∆T   = ET  - UT1             (TT fka TDT fka ET)
+TAI  = ET  - 32.184 s
 DUT1 = UT1 - UTC
-L    = (DUT1 + ∆T) - 42.184 s       (L is the number of leap seconds elapsed)
-∆T   = TT - UT1
-∆T   = L - DUT1    + 42.184 s
+L    = TAI - UTC - 10 s      (L is the number of leap seconds elapsed)
 
-UT1  = TT  - ∆T
-UT1  = TAI + DUT1 - (L + 10 s)
-UT1  = TAI - ∆T + 32.184 s 
+rephrased definitions
 
-TT   = UT1 + ∆T
-TT   = TAI      + 32.184 s
-TT   = UTC + L  + 42.184 s
-TT   = UTC + DUT1 + ∆T
-
-TAI  = UTC + L         + 10 s
-TAI  = TT              - 32.184 s
-TAI  = UT1 + ∆T        - 32.184 s
-TAI  = UTC + ∆T + DUT1 - 32.184 s
-
-UTC  =  TT - L - 42.184 s
-UTC  = TAI - L - 10 s
-
-TAI  = TT       - 32.184 s
-
-L    = TAI - UTC - 10 s
-L    = TT  - UTC - 42.184 s
-∆T   = TT - (UTC + DUT1)
-
+ET   = TAI + 32.184 s
+TAI  = ET  - 32.184 s
+ET   = UT1 + ∆T
+UT1  = ET  - ∆T
 UTC  = UT1 - DUT1
+UT1  = UTC + DUT1
+TAI  = UTC +  L  + 10 s
+UTC  = TAI -  L  - 10 s
+
+derived relations not involving ΔT nor DUT1
+
+ET   = UTC +  L  + 42.184 s
+UTC  = ET  -  L  - 42.184 s
+L    = ET  - UTC - 42.184 s
+
+derived relations involving ΔT
+
+UT1  = TAI - ∆T + 32.184 s
+TAI  = UT1 + ∆T - 32.184 s
+
+derived relations involving DUT1
+
 UT1  = TT  + DUT1 - L - 42.184 s
 UT1  = TAI + DUT1 - L - 10 s
-UT1  = UTC + DUT1
+
+derived relations involving both ΔT & DUT1
+
+L    = ∆T  + DUT1        - 42.184 s
+ET   = UTC + DUT1 + ∆T
+TAI  = UTC + DUT1 + ∆T   - 32.184 s
+∆T   = ET  - UTC - DUT1
+∆T   = L   - DUT1        + 42.184 s
+
+
 
 ## ToDos
 

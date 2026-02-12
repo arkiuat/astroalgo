@@ -31,9 +31,11 @@ use Date::Calendar::Julian;     #= for JDE before 1582
 #| this sub should be renamed and delta-tee will be a wrapper
 #| sub that dispatches to the table-lookup for the narrow range
 #| and to this sub for domain outside of that range.
+#|
 #| BEFORE YOU DO THIS, THOUGH, YOU SHOULD generate a comparison table
 #| from this function and see how it compares to the tables that you
 #| have, and in which ranges the error is worse or better.
+#|
 #| BUT IN ANY CASE, use table lookups for any that you have
 #| available after 2004, because the approximations presented
 #| here for 2005 and later are based on projections and not historical
@@ -43,8 +45,12 @@ use Date::Calendar::Julian;     #= for JDE before 1582
 #| sourced from https://eclipse.gsfc.nasa.gov/LEcat5/deltatpoly.html and
 #| https://pymeeus.readthedocs.io/en/latest/_modules/pymeeus/Epoch.html
 #| These in turn are derived from Morrison and Stephenson 2004.
-sub delta-tee( Int $year, Int $month ) {
-        do given my $ym = $year + ($month - 0.5) / 12 {
+#|
+#| Takes precomputed year + (month + 1/2)/12 as the argument
+#| Returns ΔT in seconds
+#| Exported for access by testing fxns. Need to add sub EXPORT
+sub delta-tee( Real $ym --> Real ) is export {
+        do given $ym {
                 when $_ < -500 {
                        hquadratic( ($ym - 1820) / 100, -20, 0, 32 )
                 }
@@ -156,6 +162,12 @@ sub delta-tee( Int $year, Int $month ) {
         }
 }
 
+#| wrapper function for when we want the ΔT as fractional day
+#| and don't want to bother with doing arithmetic on the args
+sub deltaT($y, $m) { delta-tee($y + ($m - 0.5)/12) / (60*60*24) }
+
+
+
 =begin comment
 #|[ Three-point interpolation doesn't really make sense for delta-tee,
 #|  because the slope changes direction at random points and intervals.
@@ -262,8 +274,7 @@ sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
 --> Real) is export {
         $day += ((($second/60) + $minute)/60 + $hour)/24;
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
-#       jd($year, $month, $day, :$j)
-        jd($year, $month, $day, :$j) + ( $u ?? delta-tee($year, $month) !! 0 );
+        jd($year, $month, $day, :$j) + ( $u ?? deltaT($year, $month) !! 0 )
 }
 
 #|[ Instead of defining redundant jmil() and jmyr() subs here, the plan

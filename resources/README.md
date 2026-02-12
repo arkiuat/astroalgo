@@ -16,3 +16,16 @@ called Terrestrial Time, called TD by Meeus).
 
 source for ∆T data:
     `https://maia.usno.navy.mil/ser7/historic_deltat.data`
+
+In the file 'delta-tee' I have combined for comparison data from
+the usno.navy.mil table, from Table 10.A in Meeus 1998, and from the
+well-known UTC leap-second data. The leap-second data is extended back
+before 1972 based on John Sauter's 2026 paper:
+
+    `https://www.systemeyescomputerstore.com/leap_seconds/proleptic_UTC.pdf`
+
+Sauter's paper says "Using historical records of astronomical observations,
+F. R. Stephenson, L. V. Morrison, C. Y. Hohenkerk, and M. Zawilski have estimated
+the values of ΔT from the year −2000 to 2500 [Stephenson et al., 2016]." and this
+is the apparent source of these values (a URL given for a publication
+of this was a deadlink at the time of this writing).

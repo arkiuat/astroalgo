@@ -37,22 +37,34 @@ sub df($h = 0, $m = 0, $s = 0) { ((($s/60) + $m)/60 + $h) / 24 }
 plan 2;
 
 #| p.78, example 10.a,
-#| UT 1977-02-18t03:36:52
-#| TT 1977-02-18t03:37:40 ==
+#| Gregorian UT 1977-02-18t03:36:52 == TT 1977-02-18t03:37:40
 
 is-approx roman-date(jde(1977, 2, 18 + df(3,36,52)))[2],
           18 + df(3,37,40),
-          "UT to TT Gregorian cal";
-
+          "UT Gregorian cal to TT";
 
 #| p.80, example 10.b,
-#| UT 0333-02-06t06 ==
-#| TT 0333-02-06t07:42
+#| note that for this century, the *error* in ΔT calculated from historical
+#| records of lunar eclipses is about 3 minutes, so :abs-tol should be about
+#| 0.002 day (or is it twice that?).
+#|
+#| However, here we are using two different values of ΔT in 333 CE!
+#| 7:42 is from Meeus's value of 6146 s, but we compare to
+#| 8:03 from NASA's value of 7359 s.
+#| The two values of ΔT themselves differ by just over 20 minutes!
+#| And that accounts for just about all of our 0.015 abs-tol.
+#| But will I feel right about just changing the test value to
+#| match the test without doing more investigation of the
+#| question of "data tables" (which are themselves calculated)
+#| vs polynomials? Probably not. So get on with the
+#| investigation.
+#|
+#| Julian UT 0333-02-06t06 == TT 0333-02-06t07:42
 
-
-is-approx roman-date(jde(333, 2, 6 + df(6)))[2],
+is-approx roman-date(jde(333, 2, 6 + 6/24, :j))[2],
           6 + df(7,42),
-          "UT to TT Julian cal";
+          :abs-tol(0.015),
+          "UT Julian cal to TT";
 
 
 

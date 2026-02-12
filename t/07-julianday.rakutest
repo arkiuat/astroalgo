@@ -33,7 +33,7 @@ my $year  = 333;
 my $month =   1;
 my $day   =  27;
 my $hour  =  12;
-is-approx jd($year, $month, $day, $hour),
+is-approx jd($year, $month, $day + $hour/12),
           1842713,
           "JD for 0333-01-27t12 (value in book)";
 
@@ -42,7 +42,7 @@ my $julcdate = Date::Calendar::Julian.new( :$year, :$month, :$day);
 for Date.new-from-daycount($julcdate.daycount) {
         ($year, $month, $day) = .year, .month, .day
 }
-is-approx jd($year, $month, $day, $hour),
+is-approx jd($year, $month, $day + $hour/12),
           DateTime.new($year, $month, $day, $hour,  0,  0).julian-date,
           "JD for 0333-01-27t12 (Raku native .julian-date)";
 
