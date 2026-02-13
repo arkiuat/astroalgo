@@ -9,6 +9,13 @@ use Date::Calendar::Julian;     #= for JDE before 1582
 # (when you rip out the stuff that's in here, copy any of it
 # worth saving to the Rktjd project)
 
+# several of these subs are for internal use and are exported
+# only for testing purposes. XXX you need to install a sub
+# EXPORT (before the "unit module" declaration) so that you can
+# selectively import these into .rakutest files while not having
+# users import them by default.
+
+
 # The jd() sub defined below is agnostic to timescale; it may be
 # applied to Gregorian datetimes in either UT or TD, although
 # the IAU recommends that JD representation be used only for TD
@@ -26,77 +33,97 @@ use Date::Calendar::Julian;     #= for JDE before 1582
 
 #my  constant DEBUG := ? %*ENV<DEBUG>;
 #constant J2000 is export := 2451545.0;
-   constant J2000    := 2451545.0;
-my constant YEARLEN  :=     365.25;
-my constant MONTHLEN :=      30.6001;
+constant J2000    := 2451545.0;
+constant YEARLEN  :=     365.25;
+constant MONTHLEN :=      30.6001;
 
-# jd and jde should be rolled together into one.  It will always return
-# ET only, unless you are pernicious and feed it UT datetime with the flag
-# set to :!u (:!u should only be used when feeding it Gregorian that is
-# already in ET!)
-# jde() will continue to handle the :u flag, which always
-# defaults to True. The :j flag on the other hand will have no
-# default (default behavior is to set the flag for dates before
-# 1582 October 12 and unset it for dates after that): the :j flag
-# can be provided in either sense to override the default
-# behavior.
-
-#| 7.1  (p 61)  probably want to subtract J2000 from this too, but let's see
-#| how often Meeus actually uses it, and how. So far it's mostly jc().
+#| sub jde always returns the JD in ET (AKA TD, TDT, TT), never UT.
+#| has two options :j and :u,
 #|
-#| This implementation assumes that the args fed to it are Gregorian TT
-#| (which is usually the case for Meeus's examples)
-#| NOTE NEVER use this on UT args: call jde() instead!!
+#| :u defaults to True and interprets args as UT. If you have
+#| Roman date that is already in ET (as happens in many of
+#| Meeus's examples), you can get the JDE without adding ΔT
+#| twice by supplying :!u; also, if you just want to know the
+#| weekday of a Roman UT datetime, you can call
+#|      day-of-week(jde($y, $m, $d :!u))
+#| but JD in UT like this are never legitimate final results and
+#| should never be printed; here it's only an intermediate
+#| value.
 #|
-#| TODO add two named arguments indicating whether provided positional args
-#| are:
-#|      1.) whether args have been corrected from UT to TT Bool :$u = False
-#|      2.) julian or gregorian calendar Bool :$j = False
-#| we'll need to implement delta-T in order to implement :u
+#| :j forces interpretation of args in the Julian calendar, and
+#| :!j forces interpretation in the Gregorian calendar. If
+#| neither is supplied, then the Gregorian is used for dates
+#| on or after 1582 October 8 and Julian calendar used before
+#| then. This default interpretation is referred to as "Roman."
 #|
-#| The constant 578140 corresponds (by the arithmetic used) to a day in the
-#| gap between 1582-10-04 and 1582-10-15.
-#| NEVER use div on non-int args
-sub jd( Int  $year is copy, Int  $month is copy = 1, Real $day    = 1,
-        Bool :$j = False    #= date args are Julian calendar (not Gregorian)
---> Real ) is export {
-        if $year < -4712 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
-        sub non-greg-leaps { do with $^y div 100 { 2 - $_ + $_ div 4 } }
-        if $month < 3 { $year--; $month += 12 }
-
-          ( YEARLEN * ($year  + 4716)).floor
-        + (MONTHLEN * ($month +    1)).floor
-        +              $day
-        + ( $j ?? 0 !! non-greg-leaps($year) )
-        - 1524.5
-}
-#= MOVE THE ABOVE CODE INSIDE OF jde()
-
-#| sub jde always returns the JD in TT (AKA TD, TDT, ET), never UT.
-#| However, the way it interprets the intaken args is controlled by flags
-#| :u and :j. Because there is no default for :$j, we use the term "Roman"
-#| to refer to Julian-calendar-before-1582-and-Gregorian-after-1582 (which
-#| is the default imposed in the absence of any explicit :!j or :j).
 #| The four typical calls are:
 #|   no flags           Roman UT (the default, same as :u ),
 #|     :!j              Gregorian UT (same as      :!j :u ),
 #|      :j              Julian calendar UT (same as :j :u ),
-#|     :!u              Roman TT (AKA TD, TDT, ET) as in Meeus's examples
+#|     :!u              Roman ET (AKA TD, TDT, TT) as in Meeus's examples
 #| More unusual calls:
-#|     :!j :!u          Gregorian TT (unusual, forces Greg < 1582)
-#|      :j :!u          Julian-calendar TT (highly unusual)
-sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
-         Real $hour = 0, Real $minute = 0, Real $second = 0,
-         Bool :$u = True,       #= date args are UT (not TD)
-         Bool :$j is copy       #= optional, no default
+#|     :!j :!u          Gregorian ET (unusual, forces Greg < 1582)
+#|      :j :!u          Julian-calendar ET (highly unusual)
+sub jde( Int $year is copy, Int $month is copy = 1, Real $day is copy = 1,
+         Real $hour   is copy = 0,
+         Real $minute is copy = 0,
+         Real $second is copy = 0,
+         Bool :$u = True,     #= means args are UT (not ET)
+         Bool :$j is copy     #= means args are Julian calendar (not Gregorian)
 --> Real) is export {
-        $day += ((($second/60) + $minute)/60 + $hour)/24;
-        $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578140;
-        jd($year, $month, $day, :$j) + ( $u ?? deltaT($year, $month) !! 0 )
+        if $year < -4712 {
+                fail "Meeus's JD algorithm invalid before 4713 BCE"
+        }
+        $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578141; # 1582 Oct 9
+        sub non-greg-leaps {
+                do with $^y div 100 { 2 - $_ + $_ div 4 }
+        }
+        if $month < 3 { $year--; $month += 12 }
+
+          ( YEARLEN * ($year  + 4716)).floor
+        + (MONTHLEN * ($month +    1)).floor
+        +              $day + ((($second/60) + $minute)/60 + $hour)/24
+        - 1524.5
+        + ( $j ?? 0 !! non-greg-leaps($year) )
+        + ( $u ?? deltaT($year, $month) !! 0 )
 }
 
+#| backconversion from JD to Roman date (p 63)
+#|      I've reassigned some of Meeus's letters more mnemonically:
+#|      B, C, & E are now respectively $J, $Y, & $M
+#|      I didn't name A ($J - 1524) nor D (($Y * YEARLEN).floor)
+#|      Meeus didn't assign a letter to B - D, which I've named $doy
+#|      NEVER use div with non-integer arguments; that Raku allows this is a
+#|      bug. (There's a new module that fixes this though!)
+#| XXX need to modify this so that it assumes JDE input (in ET
+#| not UT) and subtracts ΔT in order to return UT output
+#| also need to add :j flag so we can override the default
+#| behavior (switching calendars at 1582) and the :u flag for
+#| similar reasons (e.g. if we want a Roman date in ET).
+sub roman-date( Real $jd is copy,
+                Bool :$u = True,     #= subtract ΔT (convert ET to UT)
+                Bool :$j is copy     #= output Julian-calendar (not Gregorian)
+--> List ) is export {
+        if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
+        my $DF; ($jd, $DF) = do with $jd + 0.5 { .floor, $_ % 1 }
+        sub non-greg-leaps {
+                do with (($^jd - 1867216.25) / 36524.25).floor {
+                        1 + $_ - $_ div 4
+                }
+        }
+        $j //= $jd < 2299161; # 1582 Oct, julian 5th, gregorian 15th
+        my $J = $jd + 1524 + ($j ?? 0 !! non-greg-leaps($jd));
+        my $Y   = (($J  - 122.1) /  YEARLEN).floor;   #= div won't work here
+        my $doy =   $J  -    ($Y *  YEARLEN).floor;
+        my $M   = ($doy          / MONTHLEN).floor;   #= div won't work here
+        my $d   =  $doy -    ($M * MONTHLEN).floor + $DF;
+        my $m   =   $M  - ($M < 14 ??    1 !!   13);
+        my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);
+        #| because we can't currently figure ΔT directly from JDE XXX
+        if $u { return roman-date($jd + $DF - deltaT($y, $m), :!u) }
 
-
+        $y, $m, $d;
+}
 
 #| I would like to deprecate this function, because all the subs
 #| that require their arg in this form should fix it themselves,
@@ -110,51 +137,27 @@ sub jde( Int $year = 1,  Int $month = 1,   Real $day is copy = 1,
 #| I still think this is a silly function. But it's an
 #| established convention.
 #|
-#| MIGHT WANT TO RENAME THIS TO jc2k OR SOMETHING THOUGH!
 #|
-#| Julian centuries since (or before if negative) J2000.0
-#| jc() accepts a :u flag (which defaults to True) which it just passes
-#| through to jde(), called internally. (jde() also imposes Julian
-#| calendar before, and Gregorian calendar after, October 1582.
-#| think about providing a passed-thru :j flag!)
 #| For TT Gregorian (which is usually the case for Meeus's examples),
 #| call with :!u
-sub jc( $y, $mo = 1, $d = 1, $h = 0, $m = 0, $s = 0,
-        Bool :$u = True,
-        Bool :$j = False
+sub jc2k( $y, $mo, $d, $h, $m, $s, Bool :$u = True, Bool :$j
 --> Real ) is export {
-        do with jde($y, $mo, $d+((($s/60) + $m)/60 + $h)/24, :$u) {
+        do with jde($y, $mo, $d, $h, $m, $s, :$u, :$j) {
                 ( $_ - J2000) / 36525
         }
 }
 
-#| backconversion from JD to Roman date (p 63)
-#|      I've reassigned some of Meeus's letters more mnemonically:
-#|      B, C, & E are now respectively $J, $Y, & $M
-#|      I didn't name A ($J - 1524) nor D (($Y * YEARLEN).floor)
-#|      Meeus didn't assign a letter to B - D, which I've named $doy
-#|      NEVER use div with non-integer arguments; that Raku allows this is a
-#|      bug. (There's a new module that fixes this though!)
-sub roman-date( Real $jd is copy --> List ) is export {
-        if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
-        my $DF; ($jd, $DF) = do with $jd + 0.5 { .floor, $_ % 1 }
-        sub non-greg-leaps {
-                do with (($^jd - 1867216.25) / 36524.25).floor {
-                        1 + $_ - $_ div 4
-                }
-        }
-        my $J = $jd + 1524 + ($jd < 2299161 ?? 0 !! non-greg-leaps($jd));
-        my $Y   = (($J  - 122.1) /  YEARLEN).floor;   #= div won't work here
-        my $doy =   $J  -    ($Y *  YEARLEN).floor;
-        my $M   = ($doy          / MONTHLEN).floor;   #= div won't work here
-        my $d   =  $doy -    ($M * MONTHLEN).floor + $DF;
-        my $m   =   $M  - ($M < 14 ??    1 !!   13);
-        my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);
-        $y, $m, $d;
-}
-
 #| day of week (p 65)
-our sub day-of-week( Real $jd --> Int ) {
+#| calling this sub is one of the few situations in which you
+#| might want a JD in UT rather than ET. You can abuse the :!u
+#| flag on UT args for this purpose, e.g.:
+#|      day-of-week( jd( $year, $month, $day, :!u ) )
+#| otherwise, if you have JDE (in ET) and want to know the
+#| corresponding UT day of week, just subtract the delta-tee (in
+#| nycthemera) back from the JD, like so:
+#|      day-of-week( $jde - $delta-tee )
+#| remember:  UT = ET - ΔT  and  ET = UT + ΔT
+sub day-of-week( Real $jd --> Int ) is export {
         my $jf = $jd.floor;
         $jf += ($jd - $jf < 0.5) ?? 1 !! 2;
         $jf % 7
@@ -164,7 +167,41 @@ our sub day-of-week( Real $jd --> Int ) {
 #
 #       ΔT functions (to interconvert UT and ET (AKA TD, TT, etc))
 #
+# remember:   UT = ET - ΔT   and   ET = UT + ΔT
+#
 ###################################################################
+
+#| returns ΔT in seconds; prob s/b named delta-tee-secs
+#| warning and failure threshholds estimated based on
+#|  1. longest domain handled by one polynomial is 1100 years (500 to 1600)
+#|  2. Morrison & Stephenson 2004 targeted -700 to 1600
+#|  3. domain of most-remote-past polynomial ends at -500
+#|  4. domain of most-remote-future polynomial begins at 2150
+sub delta-tee(Int $y, Int $m --> Real) {
+        do given $y {
+                when $_ < -1300 { fail "date too remote to estimate ΔT" }
+                when -1300 <= $_ < -900 {
+                        warn "ΔT error will be large for remote date";
+                        proceed
+                }
+                when 1657 <= $_ < 2034 {
+                        delta-tee-lookup( $y + ($m - 1) / 12 )
+                }
+                when 2550 <= $_ < 2950 {
+                        warn "ΔT error will be large for remote date";
+                        proceed
+                }
+                when $_ > 2950 { fail "date too remote to estimate ΔT" }
+                default { # handles -1300 <= $_ < 1657 and
+                          #          2034 <= $_ < 2950
+                        delta-tee-approx( $y + ($m - 0.5) / 12 )
+                }
+        }
+}
+
+#| returns ΔT in nycthemera (fracday); called in sub jde()
+#| prob s/b named delta-tee-days
+sub deltaT($y, $m) { delta-tee($y, $m) / (60*60*24) }
 
 # front page of these sources:
 # `https://maia.usno.navy.mil/products/deltaT`
@@ -180,6 +217,14 @@ constant %DELTA-T-PREDICTED := Hash[Real].new:
  2028.75 => 69.54,   2028.5  => 69.51,   2028.25 => 69.44,   2028    => 69.34,
  2027.75 => 69.26,   2027.5  => 69.26,   2027.25 => 69.21,   2027    => 69.14,
  2026.75 => 69.09,   2026.5  => 69.11,   2026.25 => 69.09;
+
+=begin comment
+ The boundary between the previous table and the next one should be adjusted
+ each month. Might want to automate this process with curl.
+ (This is the reason for the variable $nextmonth in sub delta-tee-lookup.)
+ The same applies to the max lookup date (after which we start using
+ delta-tee-approx), so think about what changes are needed there as well.
+=end comment
 
 #| 1973-2025 (and Jan 2026):
 #| these can be looked up directly with $ym for beginning and end of month
@@ -507,20 +552,49 @@ constant %DELTA-T-HISTORIC := Hash[Real].new:
  1660.5  =>  37,     1660    =>  38,     1659.5  =>  39,     1659    =>  40,
  1658.5  =>  41,     1658    =>  43,     1657.5  =>  43,     1657    =>  44;
 
-#| I'd like to supplement this with actual table lookup for a
-#| small range of years in the immediate past; if I do this,
-#| this sub should be renamed and delta-tee will be a wrapper
-#| sub that dispatches to the table-lookup for the narrow range
-#| and to this sub for domain outside of that range.
-#|
-#| BEFORE YOU DO THIS, THOUGH, YOU SHOULD generate a comparison table
-#| from this function and see how it compares to the tables that you
-#| have, and in which ranges the error is worse or better.
-#|
-#| BUT IN ANY CASE, use table lookups for any that you have
-#| available after 2004, because the approximations presented
-#| here for 2005 and later are based on projections and not historical
-#| data.
+sub delta-tee-lookup( Real $ym --> Real ) is export {
+#       my $yfrac = $ym % 1;
+        my $nextmonth = (%DELTA-T.keys.max + 1/12).round(0.01);
+        do given $ym {
+                when 1657 <= $_ < 1973 {
+                       %DELTA-T-HISTORIC{$ym.round(1/2)}
+                        # sub interpolate2 belongs in Astro::Math, and
+                        # probably the errors on these values for ΔT are
+                        # high enough that the interpolation is wasted effort.
+                        # The commented-out code has never been tested.
+#                       sub interpolate2 { $^b + ($^c - $^b) * $^a }
+#                       if $yfrac = 0 or $yfrac = 0.5 {
+#                               %DELTA-T-HISTORIC{$ym}
+#                       }
+#                       elsif $yfrac < 0.5 {
+#                               interpolate2( $yfrac,
+#                                   %DELTA-T-HISTORIC{$ym.floor},
+#                                   %DELTA-T-HISTORIC{$ym.floor + 0.5}
+#                               )
+#                       }
+#                       elsif $yfrac > 0.5 {
+#                               interpolate2( $yfrac,
+#                                   %DELTA-T-HISTORIC{$ym.floor + 0.5},
+#                                   %DELTA-T-HISTORIC{$ym.floor + 1}
+#                               )
+#                       }
+#                       else {
+#                               fail "should be impossible to reach here"
+#                       }
+                }
+                when 1973 <= $_ < $nextmonth {
+                        %DELTA-T{$ym.round(1/12).round(0.01)}
+                }
+                when $nextmonth <= $_ < 2034 {
+                        %DELTA-T-PREDICTED{$ym.round(1/4)}
+                }
+                default { fail "it should be impossible to reach here" }
+        }
+}
+
+#| use table lookups for any that you have available after 2004, because
+#| the approximations presented here for 2005 and later are based on
+#| projections and not historical data.
 
 #| polynomial approximations to ΔT
 #| sourced from https://eclipse.gsfc.nasa.gov/LEcat5/deltatpoly.html and
@@ -530,7 +604,7 @@ constant %DELTA-T-HISTORIC := Hash[Real].new:
 #| Takes precomputed year + (month + 1/2)/12 as the argument
 #| Returns ΔT in seconds
 #| Exported for access by testing fxns. Need to add sub EXPORT
-sub delta-tee( Real $ym --> Real ) is export {
+sub delta-tee-approx( Real $ym --> Real ) is export {
         do given $ym {
                 when $_ < -500 {
                        hquadratic( ($ym - 1820) / 100, -20, 0, 32 )
@@ -557,94 +631,74 @@ sub delta-tee( Real $ym --> Real ) is export {
                                       0.0083572073
                         )
                 }
-                when 1600 <= $_ < 1657 {
-#               when 1600 <= $_ < 1700 {
+                when 1600 <= $_ < 1700 {
                         hcubic( $ym - 1600, 120, -0.9808, -0.01532, 1/7129 )
                 }
-                when 1657 <= $_ < 1973 {
-                        # Add table lookup code here. These years are halved
-                        # and can be looked up directly in tables, so don't
-                        # use the polynomials for these.
+                when 1700 <= $_ < 1800 {
+                        hquartic( $ym - 1700,
+                                    8.83,
+                                    0.1603,
+                                   -0.0059285,
+                                    0.00013336,
+                                   -1/1174000
+                        )
                 }
-#               when 1700 <= $_ < 1800 {
-#                       hquartic( $ym - 1700,
-#                                   8.83,
-#                                   0.1603,
-#                                  -0.0059285,
-#                                   0.00013336,
-#                                  -1/1174000
-#                       )
-#               }
-#               when 1800 <= $_ < 1860 {
-#                       h7polynom( $ym - 1800,
-#                                   13.72,
-#                                   -0.332447,
-#                                    0.0068612,
-#                                    0.0041116,
-#                                   -0.00037436,
-#                                    0.0000121272,
-#                                   -0.0000001699,
-#                                    0.000000000875
-#                       )
-#               }
-#               when 1860 <= $_ < 1900 {
-#                       hquintic( $ym - 1860,
-#                                   7.62,
-#                                   0.5737,
-#                                  -0.251754,
-#                                   0.01680668,
-#                                  -0.0004473624,
-#                                   1/233174
-#                       )
-#               }
-#               when 1900 <= $_ < 1920 {
-#                       hquartic( $ym - 1900,
-#                                  -2.79,
-#                                   1.494119,
-#                                  -0.0598939,
-#                                   0.0061966,
-#                                  -0.000197
-#                       )
-#               }
-#               when 1920 <= $_ < 1941 {
-#                       hcubic( $ym - 1920,
-#                                21.20,
-#                                 0.84493,
-#                                -0.076100,
-#                                 0.0020936
-#                       )
-#               }
-#               when 1941 <= $_ < 1961 {
-#                       hcubic( $ym - 1950, 29.07, 0.407, -1/233, 1/2547 )
-#               }
-#               when 1961 <= $_ < 1986 {
-#                       hcubic( $ym - 1975, 45.45, 1.067, -1/260, -1/718 )
-#               }
-                when 1973 <= $_ < 2026.08 {
-                        # Add table lookup code here. These years have ΔT
-                        # values for each month and can be looked up directly
-                        # with
-                        #       ($year + ($month - 1) / 12).round(0.01)
-                        # as the hash key, so don't use the polynomials for
-                        # these.
+                when 1800 <= $_ < 1860 {
+                        h7polynom( $ym - 1800,
+                                    13.72,
+                                    -0.332447,
+                                     0.0068612,
+                                     0.0041116,
+                                    -0.00037436,
+                                     0.0000121272,
+                                    -0.0000001699,
+                                     0.000000000875
+                        )
                 }
-#               when 1986 <= $_ < 2005 {
-#                       hquintic( $ym - 2000,
-#                                  63.86,
-#                                   0.3345,
-#                                  -0.060374,
-#                                   0.0017275,
-#                                   0.000651814,
-#                                   0.00002373599
-#                       )
-#               }
-                when 2026.08 <= $_ < 2034 {
-                        # Add table lookup code here. These years have ΔT
-                        # values for each quarter and can be looked up
-                        # directly, so don't use the polynomials for these.
+                when 1860 <= $_ < 1900 {
+                        hquintic( $ym - 1860,
+                                    7.62,
+                                    0.5737,
+                                   -0.251754,
+                                    0.01680668,
+                                   -0.0004473624,
+                                    1/233174
+                        )
                 }
-#               when 2005 <= $_ < 2050 {
-                when 2034 <= $_ < 2050 {
+                when 1900 <= $_ < 1920 {
+                        hquartic( $ym - 1900,
+                                   -2.79,
+                                    1.494119,
+                                   -0.0598939,
+                                    0.0061966,
+                                   -0.000197
+                        )
+                }
+                when 1920 <= $_ < 1941 {
+                        hcubic( $ym - 1920,
+                                 21.20,
+                                  0.84493,
+                                 -0.076100,
+                                  0.0020936
+                        )
+                }
+                when 1941 <= $_ < 1961 {
+                        hcubic( $ym - 1950, 29.07, 0.407, -1/233, 1/2547 )
+                }
+                when 1961 <= $_ < 1986 {
+                        hcubic( $ym - 1975, 45.45, 1.067, -1/260, -1/718 )
+                }
+                when 1986 <= $_ < 2005 {
+                        hquintic( $ym - 2000,
+                                   63.86,
+                                    0.3345,
+                                   -0.060374,
+                                    0.0017275,
+                                    0.000651814,
+                                    0.00002373599
+                        )
+                }
+                when 2005 <= $_ < 2050 {
                         hquadratic( $ym - 2000, 62.92, 0.32217, 0.005589 )
                 }
                 when 2050 <= $_ < 2150 {
@@ -656,16 +710,9 @@ sub delta-tee( Real $ym --> Real ) is export {
                         -20
                       +  32      * (($ym - 1820) / 100) ** 2
                 }
-                default { fail "it should be impossible to reach here" }
+                default { fail "should be impossible to reach here" }
         }
 }
-
-#| wrapper function for when we want the ΔT as fractional day
-#| and don't want to bother with doing arithmetic on the args
-#| This is called in sub jde()
-sub deltaT($y, $m) { delta-tee($y + ($m - 0.5)/12) / (60*60*24) }
-
-
 
 =begin comment
 #|[ Three-point interpolation doesn't really make sense for delta-tee,
