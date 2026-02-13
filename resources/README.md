@@ -1,9 +1,42 @@
 # ΔT, leap seconds, and length-of-day
 
-As of 2026 February 12, the file resources/deltat-usno-collated is the
-master database for delta-tee lookups from 1657.00 to 2033.75. Use two-value
-linear interpolation on the two bracketing values in the table for that range;
-use the polynomial approximations outside that range.
+As of 2026 February 12, the file resources/delta-tee is the master database for
+delta-tee lookups from 1657.00 to 2033.75. This is currently based on USNO data
+only. Use two-value linear interpolation on the two bracketing values in the
+table for that range; use the polynomial approximations outside that range.
+
+The file resources/delta-tee is structured as follows:
+
+ * 2026.25 to 2033.50: predicted values, 4 per year at .0, .25. .5. & .75
+ * 1973.00 to 2026.00: recorded values, 12 per year at .0, 08, 17, 25, 33, 42, 5,
+   58, 67, 75, 83, & .92
+ * 1657.0 to 1972.5: historical values, 2 per year at .0 and .5
+
+Lookup:
+ * predicted: 8 years, 29 values, up to 4 per year
+ * recorded: 54 years, 637 values, up to 12 per year
+ * historidcal: 316 years, 632 values, up to 2 per year
+
+1298 values total: six buckets
+ * 2026-2033 predicted: 29 values
+ * 2024-2026 recorded: 25 values (2 yrs plus Jan 2026)
+ * 2017-2023 recorded: 84 values
+ * 2003-2016 recorded: 168 values
+ * 1973-2002 recorded: 360 values
+ * 1657-1972 historical: 632 values
+
+Remember that $year here includes a fractional part!
+ 4 * ($year - 2025)
+12 * ($year - 2023)
+12 * ($year - 2016)
+12 * ($year - 2002)
+12 * ($year - 1972)
+ 2 * ($year - 1656)
+
+It's probably faster just to have a hash with 1298 entries, but if you
+really want to know, you can test both approaches easily enough.
+
+
 
 ## data ranges (needs updating)
 
