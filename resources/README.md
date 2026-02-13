@@ -4,7 +4,7 @@ These are dependent on table-lookups, at least for those periods
 of time in which we have accurate data which isn't precisely
 matched by polynomial approximations.
 
-## data ranges
+## data ranges (needs updating)
 
 ALSO SEE NEWLY FOUND USNO SOURCES FOR MORE RECENT DATES THAN 1984.5!!
 
@@ -80,6 +80,34 @@ added to. Keeping the sources separate, and programmatically combining
 and collating them, seems to be the way to go.
 
 
+source for ∆T data:
+    `https://maia.usno.navy.mil/ser7/deltat.data`
+    `https://maia.usno.navy.mil/ser7/historic_deltat.data`
+    `https://maia.usno.navy.mil/ser7/deltat.preds`
+
+source for all three USNO categories:
+    `https://maia.usno.navy.mil/products/deltaT`
+
+more complex products at higher precision:
+    `https://maia.usno.navy.mil/products/daily`
+
+In the file 'collated-deltat' I have combined for comparison data from
+the usno.navy.mil table, from Table 10.A in Meeus 1998, and from the
+well-known UTC leap-second data. The leap-second data is extended back
+before 1972 based on John Sauter's 2026 paper:
+
+    `https://www.systemeyescomputerstore.com/leap_seconds/proleptic_UTC.pdf`
+
+Sauter's paper says "Using historical records of astronomical
+observations, F. R. Stephenson, L. V. Morrison, C. Y. Hohenkerk, and
+M. Zawilski have estimated the values of ΔT from the year −2000 to 2500
+[Stephenson et al., 2016]." and this is the apparent source of these
+values (a URL given for a publication of this was a deadlink at the
+time of this writing).
+
+
+### leap seconds
+
 The leap seconds table gives the count for each leap second, in
 the style of "Unix time," except that this is of course not Unix
 time (which ignores leap seconds).  This is a count of TAI seconds
@@ -95,20 +123,3 @@ leap second.  (In contrast, it would be pretty useless to have
 such a table in UT Julian days: recall that JDE refers specifically
 to Julian day in dynamical or ephemeris time (nowadays officially
 called Terrestrial Time, called TD by Meeus).
-
-source for ∆T data:
-    `https://maia.usno.navy.mil/ser7/historic_deltat.data`
-
-In the file 'delta-tee' I have combined for comparison data from
-the usno.navy.mil table, from Table 10.A in Meeus 1998, and from the
-well-known UTC leap-second data. The leap-second data is extended back
-before 1972 based on John Sauter's 2026 paper:
-
-    `https://www.systemeyescomputerstore.com/leap_seconds/proleptic_UTC.pdf`
-
-Sauter's paper says "Using historical records of astronomical
-observations, F. R. Stephenson, L. V. Morrison, C. Y. Hohenkerk, and
-M. Zawilski have estimated the values of ΔT from the year −2000 to 2500
-[Stephenson et al., 2016]." and this is the apparent source of these
-values (a URL given for a publication of this was a deadlink at the
-time of this writing).
