@@ -12,10 +12,9 @@ my %*SUB-MAIN-OPTS =
   :bundling,                   # allow bundling of named arguments
 ;
 
-
 =begin comment
-FOR NOW, just write out a table of delta-tees from the NASA polynomials,
-1985 - 2026  (the polynomials have the lowest error for the most recent dates)
+the polynomials have the lowest error for the most recent dates
+i.e. they're best in exactly the places where you don't need them
 =end comment
 
 #sub MAIN( $yy, $mm, $dd, $rr?, Bool :$n = False ) {
@@ -24,19 +23,33 @@ FOR NOW, just write out a table of delta-tees from the NASA polynomials,
 #       $repeat //= 42;
 #       if $n { $y *= -1 }      #= implement a simple negative-sign flag
 sub MAIN() {
-        say 'Year     usno sauter avg   polynom poly-err';
-        my $f = '/Users/arkiuat/a/astroalgo/resources/sauter-usno-collate';
-        for $f.IO.lines.map:{.words} {
-                my @v = @$_.map: {.Real};
-                with delta-tee(@v[0]) {
-                     my $avg = ((@v[1] + @v[2]) / 2).round(1);
-                     printf "%6.1f   % 3s  % 3s   % 3s     % 3s  %5.1f%%\n",
-                        @v[0],   @v[1].round(1), @v[2].round(1),
-                        $avg.round(1), $_.round(1), 100*($_ - $avg)/$avg
-                }
+        my $f = '/Users/arkiuat/a/astroalgo/resources/usno0';
+        # format:       fracyear    deltat
+        for ($f ~ 0).IO.lines.map:{.words} {
+                printf "%7.2f    % 3s\n", |@$_.map: {.Real}
         }
-        # add to this:
-        # the result of Meeus polynomial meeus-delta($ym)
+        # format:       year    month   deltat
+        for ($f ~ 1).IO.lines.map:{.words} {
+                my @v = @$_.map: {.Real};
+                my $ym = @v[0] + (@v[1] - 1) / 12;
+                printf "%7.2f    % 3s\n", $ym.round(0.01), @v[2]
+        }
+        # format:       fracyear     deltat       data-to-discard
+        for ($f ~ 2).IO.lines.map:{.words} {
+                printf "%7.2f    % 3s\n", |@$_[0..1].map: {.Real}
+        }
+}
+
+sub generate-polynom-deltas() {
+        for 1660, 1670, 1680 ... 1800 {
+                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+        }
+        for 1801..1950 {
+                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+        }
+        for 1950.5, 1951, 1951.5 ... 1984.5 {
+                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+        }
 }
 
 =begin comment
@@ -71,16 +84,21 @@ sub collate-sources() {
         }
 }
 
-sub generate-polynom-deltas() {
-        for 1660, 1670, 1680 ... 1800 {
-                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
+sub some-random-collation() {
+        say 'Year     usno sauter avg   polynom poly-err';
+        my $f = '/Users/arkiuat/a/astroalgo/resources/sauter-usno-collate';
+        for $f.IO.lines.map:{.words} {
+                my @v = @$_.map: {.Real};
+                with delta-tee(@v[0]) {
+                     my $avg = ((@v[1] + @v[2]) / 2).round(1);
+                     printf "%6.1f   % 3s  % 3s   % 3s     % 3s  %5.1f%%\n",
+                        @v[0],   @v[1].round(1), @v[2].round(1),
+                        $avg.round(1), $_.round(1), 100*($_ - $avg)/$avg
+                }
         }
-        for 1801..1950 {
-                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
-        }
-        for 1950.5, 1951, 1951.5 ... 1984.5 {
-                printf "%6.1f   %4.3f\n", $_, delta-tee($_)
-        }
+        # add to this:
+        # the result of Meeus polynomial meeus-delta($ym)
 }
+
 
 # vi: expandtab shiftwidth=8

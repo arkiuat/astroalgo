@@ -1,8 +1,9 @@
 # ΔT, leap seconds, and length-of-day
 
-These are dependent on table-lookups, at least for those periods
-of time in which we have accurate data which isn't precisely
-matched by polynomial approximations.
+As of 2026 February 12, the file resources/deltat-usno-collated is the
+master database for delta-tee lookups from 1657.00 to 2033.75. Use two-value
+linear interpolation on the two bracketing values in the table for that range;
+use the polynomial approximations outside that range.
 
 ## data ranges (needs updating)
 
