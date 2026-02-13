@@ -557,77 +557,94 @@ sub delta-tee( Real $ym --> Real ) is export {
                                       0.0083572073
                         )
                 }
-                when 1600 <= $_ < 1700 {
+                when 1600 <= $_ < 1657 {
+#               when 1600 <= $_ < 1700 {
                         hcubic( $ym - 1600, 120, -0.9808, -0.01532, 1/7129 )
                 }
-                when 1700 <= $_ < 1800 {
-                        hquartic( $ym - 1700,
-                                    8.83,
-                                    0.1603,
-                                   -0.0059285,
-                                    0.00013336,
-                                   -1/1174000
-                        )
+                when 1657 <= $_ < 1973 {
+                        # Add table lookup code here. These years are halved
+                        # and can be looked up directly in tables, so don't
+                        # use the polynomials for these.
                 }
-                when 1800 <= $_ < 1860 {
-                        h7polynom( $ym - 1800,
-                                    13.72,
-                                    -0.332447,
-                                     0.0068612,
-                                     0.0041116,
-                                    -0.00037436,
-                                     0.0000121272,
-                                    -0.0000001699,
-                                     0.000000000875
-                        )
+#               when 1700 <= $_ < 1800 {
+#                       hquartic( $ym - 1700,
+#                                   8.83,
+#                                   0.1603,
+#                                  -0.0059285,
+#                                   0.00013336,
+#                                  -1/1174000
+#                       )
+#               }
+#               when 1800 <= $_ < 1860 {
+#                       h7polynom( $ym - 1800,
+#                                   13.72,
+#                                   -0.332447,
+#                                    0.0068612,
+#                                    0.0041116,
+#                                   -0.00037436,
+#                                    0.0000121272,
+#                                   -0.0000001699,
+#                                    0.000000000875
+#                       )
+#               }
+#               when 1860 <= $_ < 1900 {
+#                       hquintic( $ym - 1860,
+#                                   7.62,
+#                                   0.5737,
+#                                  -0.251754,
+#                                   0.01680668,
+#                                  -0.0004473624,
+#                                   1/233174
+#                       )
+#               }
+#               when 1900 <= $_ < 1920 {
+#                       hquartic( $ym - 1900,
+#                                  -2.79,
+#                                   1.494119,
+#                                  -0.0598939,
+#                                   0.0061966,
+#                                  -0.000197
+#                       )
+#               }
+#               when 1920 <= $_ < 1941 {
+#                       hcubic( $ym - 1920,
+#                                21.20,
+#                                 0.84493,
+#                                -0.076100,
+#                                 0.0020936
+#                       )
+#               }
+#               when 1941 <= $_ < 1961 {
+#                       hcubic( $ym - 1950, 29.07, 0.407, -1/233, 1/2547 )
+#               }
+#               when 1961 <= $_ < 1986 {
+#                       hcubic( $ym - 1975, 45.45, 1.067, -1/260, -1/718 )
+#               }
+                when 1973 <= $_ < 2026.08 {
+                        # Add table lookup code here. These years have ΔT
+                        # values for each month and can be looked up directly
+                        # with
+                        #       ($year + ($month - 1) / 12).round(0.01)
+                        # as the hash key, so don't use the polynomials for
+                        # these.
                 }
-                when 1860 <= $_ < 1900 {
-                        hquintic( $ym - 1860,
-                                    7.62,
-                                    0.5737,
-                                   -0.251754,
-                                    0.01680668,
-                                   -0.0004473624,
-                                    1/233174
-                        )
+#               when 1986 <= $_ < 2005 {
+#                       hquintic( $ym - 2000,
+#                                  63.86,
+#                                   0.3345,
+#                                  -0.060374,
+#                                   0.0017275,
+#                                   0.000651814,
+#                                   0.00002373599
+#                       )
+#               }
+                when 2026.08 <= $_ < 2034 {
+                        # Add table lookup code here. These years have ΔT
+                        # values for each quarter and can be looked up
+                        # directly, so don't use the polynomials for these.
                 }
-                when 1900 <= $_ < 1920 {
-                        hquartic( $ym - 1900,
-                                   -2.79,
-                                    1.494119,
-                                   -0.0598939,
-                                    0.0061966,
-                                   -0.000197
-                        )
-                }
-                when 1920 <= $_ < 1941 {
-                        hcubic( $ym - 1920,
-                                 21.20,
-                                  0.84493,
-                                 -0.076100,
-                                  0.0020936
-                        )
-                }
-                when 1941 <= $_ < 1961 {
-                        hcubic( $ym - 1950, 29.07, 0.407, -1/233, 1/2547 )
-                }
-                when 1961 <= $_ < 1986 {
-                        hcubic( $ym - 1975, 45.45, 1.067, -1/260, -1/718 )
-                }
-                when 1986 <= $_ < 2005 {
-                        hquintic( $ym - 2000,
-                                   63.86,
-                                    0.3345,
-                                   -0.060374,
-                                    0.0017275,
-                                    0.000651814,
-                                    0.00002373599
-                        )
-                }
-             #| NOTE the rest of these are future projections made in 2005
-             #| so definitely use table-lookup for any dates where you have
-             #| it available after 2004
-                when 2005 <= $_ < 2050 {
+#               when 2005 <= $_ < 2050 {
+                when 2034 <= $_ < 2050 {
                         hquadratic( $ym - 2000, 62.92, 0.32217, 0.005589 )
                 }
                 when 2050 <= $_ < 2150 {
