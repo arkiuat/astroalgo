@@ -105,13 +105,35 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* change the horner polynomial functions (and their uses in
-  Astro::Moon and possibly Astro::Obliquity) so that instead of
-  taking the coefficients and producing a sub that does the thing,
-  they take the coefficients *and* the argument, and just do the
-  thing.
+* ch 27, equinoxes and solstices
 
-* add ∆T functions (both directions) to Astro::Time
+* finish implementing the full-accuracy versions in
+  Astro::Obliquity
+
+* ch 48, illuminated fraction of Moon's disk
+
+* ch 49, phases of the Moon
+
+* ch 50, perigee and apogee of the Moon
+
+* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
+
+* sidereal time & transformation of coordinates
+
+* improve on rather unsatisfactory handling of ΔT in
+  Astro::Time::roman-date()
+
+* add functions to get DateTime back from jd and jde
+
+* write additional tests for jde() (more BCE years etc, dates in 1582, etc)
+
+* write explicit tests for Math::Horner
+
+* add error checks to warn when near the edge of the range-of-accuracy,
+  and to fail when well outside of it.  Provide a :force option
+  to quiet the warning and turn the failure into a warning.  See
+  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
+  example of this.
 
 * add an augmented DateTime class that is labeled with an
   enumeration of <UT TT> and possibly TAI, UTC, GPS, and others.
@@ -119,28 +141,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   (and ET and TDT and Meeus's TD). The "augmentation" might be
   that the new class *has* a DateTime instead of *does*
   DateTime. (Recall delegation of method calls?)
-
-* add functions to get DateTime back from jd and jde
-
-* division of labor between jde() and jd() still needs to be thought
-  through and developed better
-
-* write additional tests for jd() (more BCE years etc, dates in 1582, etc),
-  and write more jde()-specific tests
-
-* sidereal time & transformation of coordinates
-
-* write explicit tests for Math::Horner
-
-* rename jc() to jc2k()
-
-* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
-
-* add error checks to warn when near the edge of the range-of-accuracy,
-  and to fail when well outside of it.  Provide a :force option
-  to quiet the warning and turn the failure into a warning.  See
-  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
-  example of this.
 
 * limit false precision by returning
     Math::Angle.new(:rad( $result.rad.round($p)))
@@ -159,7 +159,9 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   rounding specified above.
 
 * rewrite the last two bullet points into a single unified
-  bullet point
+  bullet point (and note what you found out about detecting
+  postradix precision on input being difficult in cases like
+  x.0)
 
 * working on code for correct handling of significant figures
   (i. e. eliminating false precision whereever possible) This
@@ -185,6 +187,14 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * Astro::Moon now gives the long, lat, and distance of the Moon
 
-* add jde(), developing distinction between jd() and jde()
-  functions
+* add ∆T functions (both directions) to Astro::Time
 
+* add jde(), combining jd() into it as a single sub
+
+* change the horner polynomial functions (and their uses in
+  Astro::Moon and possibly Astro::Obliquity) so that instead of
+  taking the coefficients and producing a sub that does the thing,
+  they take the coefficients *and* the argument, and just do the
+  thing.
+
+* rename jc() to jc2k()
