@@ -7,10 +7,10 @@ use Astro::Time;
 # /en/latest/_modules/pymeeus/Moon.html#Moon.geocentric_ecliptical_pos
 # and checked against the book.
 #
-# All subs are exported for access by testing code.
-# (TODO set up a `sub EXPORT` to provide selectivity over this.)
+# TODO mark the purely internal subs as `is export(:test`
 
 #| given a non-normalized number of degrees, return normalized angle
+#| this probably belongs in a new Math:: module within this distribution
 sub norm-deg( Real $deg --> Math::Angle ) {
         Math::Angle.new(:rad(
                 Math::Angle.new(:deg( $deg )).normalize(:range(POSITIVE))
@@ -19,7 +19,7 @@ sub norm-deg( Real $deg --> Math::Angle ) {
 
 #| Lp - mean longitude of the Moon, p 337-8, formula 47.1
 #| referred to mean equinox of date
-sub moon-mean-longitude( Real $jc --> Math::Angle ) is export {
+sub moon-mean-longitude( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg(  hquartic( $jc,
                              218.3164477,
                           481267.88123421,
@@ -31,7 +31,7 @@ sub moon-mean-longitude( Real $jc --> Math::Angle ) is export {
 
 #| D - mean elongation of the Moon, p 338, formula 47.2
 #| (mean separation angle between Moon and Sun)
-sub moon-sun-mean-elongation( Real $jc --> Math::Angle  ) is export {
+sub moon-sun-mean-elongation( Real $jc --> Math::Angle  ) is export(:test) {
         norm-deg( hquartic( $jc,
                             297.8501921,
                          445267.1114034,
@@ -44,7 +44,7 @@ sub moon-sun-mean-elongation( Real $jc --> Math::Angle  ) is export {
 #| M - Sun's mean anomaly, p 338, formula 47.3
 #| (heliocentric angle between Earth and its perihelion,
 #| same thing as mean angle between the Sun and its perigee)
-sub sun-mean-anomaly( Real $jc --> Math::Angle ) is export {
+sub sun-mean-anomaly( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic( $jc,
                           357.5291092,
                         35999.0502909,
@@ -55,7 +55,7 @@ sub sun-mean-anomaly( Real $jc --> Math::Angle ) is export {
 
 # Mp - Moon's mean anomaly, p 338, formula 47.4
 # (mean angle between Moon and its perigee)
-sub moon-mean-anomaly( Real $jc --> Math::Angle ) is export {
+sub moon-mean-anomaly( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hquartic( $jc,
                             134.9633694,
                          477198.8675055,
@@ -67,7 +67,7 @@ sub moon-mean-anomaly( Real $jc --> Math::Angle ) is export {
 
 # F - Moon's argument of latitude, p 338, formula 47.5
 # (mean angle between Moon and its ascending node)
-sub moon-argument-of-latitude( Real $jc --> Math::Angle ) is export {
+sub moon-argument-of-latitude( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hquartic( $jc,
                              93.2720950,
                          483202.0175233,
@@ -78,22 +78,22 @@ sub moon-argument-of-latitude( Real $jc --> Math::Angle ) is export {
 }
 
 # A1 - perturbation of lunar coordinates by Venus, p 338 (& 342)
-sub perturbation-by-venus( Real $jc --> Math::Angle ) is export {
+sub perturbation-by-venus( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hlinear( $jc, 119.75, 131.849 ) )
 }
 
 # A2 - perturbation of lunar longitude by Jupiter, p 338 (& 342)
-sub perturbation-by-jupiter( Real $jc --> Math::Angle ) is export {
+sub perturbation-by-jupiter( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hlinear( $jc, 53.09, 479264.290 ) )
 }
 
 # A3 - perturbation of lunar latitude by oblateness of Earth, p 338 (& 342)
-sub lat-perturb-component( Real $jc --> Math::Angle ) is export {
+sub lat-perturb-component( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hlinear( $jc, 313.45, 481266.484 ) )
 }
 
 # E - eccentricity of Earth's orbit, p 338, formula 47.6
-sub earth-orbit-eccentricity( Real $jc --> Real ) is export {
+sub earth-orbit-eccentricity( Real $jc --> Real ) is export(:test) {
         hquadratic( $jc, 1, -0.002516, -0.0000074 )
 }
 
@@ -325,7 +325,7 @@ sub moon-latitude( Math::Angle $Lp,       #= mean longitude, Moon
 }
 
 #| equatorial horizontal parallax, p 337
-sub moon-parallax( Real $distance --> Math::Angle ) is export {
+sub moon-parallax( Real $distance --> Math::Angle ) is export(:test) {
         asin( 6378.14 / $distance )
 }
 

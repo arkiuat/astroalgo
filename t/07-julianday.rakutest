@@ -1,6 +1,6 @@
 use Test;
 use Date::Calendar::Julian;
-use Astro::Time;
+use Astro::Time :ALL;
 
 plan 11;
 

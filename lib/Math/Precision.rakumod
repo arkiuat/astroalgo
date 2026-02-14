@@ -1,5 +1,18 @@
 unit class Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 
+# rather less ambitiously, thinking of this as a module instead
+# of a class, here are some routines that would be immediately
+# useful
+#
+sub postradix {
+        do with ($^n % 1).chars {
+                10 ** ($_ < 3 ??   0   !!  2 - $_)
+        }
+}
+#sub postradix { do with ($^n % 1).chars { 10 ** ($_ < 3 ?? 0 !! 2 - $_) } }
+
+
+
 # ALSO NEED TO THINK ABOUT HOW WE CAN USE THIS WITH MATH::ANGLE
 # maybe make it a role?
 # Then a plain instantiation could just have a regular numeric attribute to

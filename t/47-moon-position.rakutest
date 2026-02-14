@@ -1,7 +1,7 @@
 use Test;
 use Math::Angle;
 use Astro::Time;
-use Astro::Moon;
+use Astro::Moon :ALL;
 
 # example 47.a, pp 342-343
 # Calculate the geocentric longitude, latitude, distance, and
@@ -9,7 +9,7 @@ use Astro::Moon;
 # Δ T at this time was about 55 s, so this is UT 1992-04-11t23:59:05
 
 plan 13;
-my $jc = jc2k(1992, 4, 12);
+my $jc = jc2k(1992, 4, 12, :!u);        # Meeus specifies this is TD
 
 #my $abstol = 1/3600;           #= 1 arcsecond (about 4.848 µrad)
 

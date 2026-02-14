@@ -1,7 +1,9 @@
 unit module Astro::Obliquity:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
-# functions for computing obliquity, nutation in obliquity, and nutation in celestial longitude
+# functions for computing obliquity,
+#                         nutation in obliquity, and
+#                         nutation in celestial longitude
 
 # Time is in TD Julian-centuries from epoch J2000.0 (2451545.0) throughout!
 # namely (JDE - J2000) / 36525
@@ -10,34 +12,33 @@ use Math::Horner;
 # arg and make the adjustment internally.
 
 # this is the full-precision version
-sub true-obliquity( $jc --> Math::Angle ) is export {
-#       equator-ecliptic-mean-obliquity($jc) + nutation-in-obliquity($jc)       # NYI
-        equator-ecliptic-mean-obliquity($jc) + nutation-in-obliquity-linear($jc)
+sub earth-true-obliquity( $jc --> Math::Angle ) is export {
+#       earth-mean-obliquity($jc) + nutation-in-obliquity($jc)       # NYI
+        earth-mean-obliquity($jc) + nutation-in-obliquity-linear($jc)
 }
 
-# true-obliquity-cubic offers less precision: use it only when resource-limited
-sub true-obliquity-cubic( $jc --> Math::Angle ) is export {
-        equator-ecliptic-mean-obliquity-cubic($jc) + nutation-in-obliquity-linear($jc)
+# earth-true-obliquity-cubic is less precise: use only when resource-limited
+sub earth-true-obliquity-cubic( $jc --> Math::Angle ) is export {
+        earth-mean-obliquity-cubic($jc) + nutation-in-obliquity-linear($jc)
 }
 
 =begin comment
 The tricky part with the next two subs is that the constant term (which we have
-already in Math::Angle form as MEAN-OBLIQUITY-BASIS) is in given in degrees (DMS),
-but the remaining coefficients are given in arcseconds/JC.
+already in Math::Angle form as MEAN-OBLIQUITY-BASIS) is in given in degrees
+(DMS), but the remaining coefficients are given in arcseconds/JC.
 This is why we don't use horner-polynomial() here.
 =end comment
 
-my constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :23deg, :26min, :sec(21.448) );
+constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :23deg, :26min, :sec(21.448) );
 
 #| Lasker's mean-obliquity formula (22.3 in Meeus) is a polynomial of degree 10
-sub equator-ecliptic-mean-obliquity( $jc,
-                                    :$force = False
+sub earth-mean-obliquity( $jc, :$force = False
 --> Math::Angle ) is export {
         if $jc.abs > 100 {           #= inaccuracy > 2 arcsec
-                fail 'beyond precision limit for equator-ecliptic-mean-obliquity' unless $force;
-                warn 'equator-ecliptic-mean-obliquity will be inaccurate'
+                fail 'earth-mean-obliquity will be meaningless' unless $force;
+                warn 'earth-mean-obliquity will be inaccurate'
         }
-        my $jmyr = $jc / 100;        #= arg to Lasker's is Julian myriannums, not centuries
+        my $jmyr = $jc / 100;  #= arg to Lasker's is myriannums, not centuries
         my @coeff = [  -4890.93,
                           -1.55,
                         1999.25,
@@ -72,16 +73,16 @@ sub equator-ecliptic-mean-obliquity( $jc,
         # and may want to generalize this "exceptional" approach.
 }
 
-# equator-ecliptic-mean-obliquity-cubic offers less precision: use only when resource-limited
-sub equator-ecliptic-mean-obliquity-cubic( $jc,
+# earth-mean-obliquity-cubic offers less precision: use only when resource-limited
+sub earth-mean-obliquity-cubic( $jc,
                                           :$force = False
 --> Math::Angle ) is export {
         if $jc.abs > 40 {               # inaccuracy > 10 arcsec
-                fail 'use equator-ecliptic-mean-obliquity instead'unless $force;
-                warn 'equator-ecliptic-mean-obliquity-cubic will be very imprecise'
+                fail 'use earth-mean-obliquity instead'unless $force;
+                warn 'earth-mean-obliquity-cubic will be very imprecise'
         }
         elsif $jc.abs > 20 {            # inaccuracy > 1 arcsec
-                warn 'equator-ecliptic-mean-obliquity-cubic too imprecise'unless $force;
+                warn 'earth-mean-obliquity-cubic too imprecise'unless $force;
         }
         MEAN-OBLIQUITY-BASIS + Math::Angle.new(:sec(
                 $jc * ( -46.8150 + $jc * ( 0.00059 + $jc * 0.001813 ) )
@@ -121,11 +122,10 @@ sub moon-argument-of-latitude( $jc --> Math::Angle ) {
 }
 
 ################################################################################
-
-
-### imprecise nutation, which gives the following accuracy:
-#       nutation in longitude (Δ ψ ): 0.5 arcminutes ( 2 microrad, 400 nanoturns)
-#       nutation in obliquity (Δ ε ): 0.1 arcminutes ( 500 nanorad, 80 nanoturns)
+#
+## imprecise nutation, which gives the following accuracy:
+#    nutation in longitude (Δ ψ ): 0.5 arcminutes ( 2 microrad, 400 nanoturns)
+#    nutation in obliquity (Δ ε ): 0.1 arcminutes ( 500 nanorad, 80 nanoturns)
 
 #| Specifically, this is the longitude of the ascending node of the Moon's
 #| mean orbit on the ecliptic, measured from the mean equinox of date.
@@ -165,11 +165,15 @@ sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
         ))
 }
 
-################################################################################
+###########################################################################
 ### NOT YET IMPLEMENTED
 ### precise nutation according to the 1980 IAU Theory of Nutation
+#
+# We can go ahead and implement this: I believe it will be very similar
+# to what I've already done in Astro::Moon
 
-#| Ω  (more precise)  USE THIS (instead of node-longitude-linear) for the following
+
+#| Ω  (more precise) use (instead of node-longitude-linear) for the following
 sub node-longitude( $jc --> Math::Angle ) {
         deg-cubic( $jc, 125.04452,   -1934.136261, 0.0020708, 1/450000 )
 }

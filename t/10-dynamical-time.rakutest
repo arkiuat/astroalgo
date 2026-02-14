@@ -1,38 +1,13 @@
 use Test;
-use Astro::Time;
+use Astro::Time :ALL;
 # from Meeus 1998, ch 10 "Dynamical Time and Universal Time"
 
-#|[
-The jd() sub defined below is agnostic to timescale; after adding
-a delta-tee function we can define a jde() that will convert from
-UT to TD before applying jd().
-
-Since the IAU recommends that JD only be used to represent TT (FKA
-Ephemeris Time, Meeus's TD), the jd() presented here assumes that
-the Gregorian arguments are already in TT.  A separate wrapper
-jde() function will be added that assumes UT1 or UTC input and
-subtracts delta-tee internally before returning the result.  ("Will
-be" because delta-tee function is NYI.) Likewise, two separate
-roman-date() functions (named what and what?), one that adds
-delta-tee internally to provide a UT gregorian from JDE input and
-another that assumes that gregorian Terrestrial Time is wanted
-(or, less usually, that a UT JD has been provided as argument).
-
-TODO add two named arguments indicating whether provided positional args are:
-     1.) whether args have been corrected from UT to TT Bool :$u = False
-     2.) julian or gregorian calendar Bool :$j = False
-
-The way these tests work: we assume that given Roman dates (as
-below) are in UT, so we feed the two given UT dates to JDE.  Then
-to check the output, we need to convert the returned JDE back to
-a Roman date *without* putting it back to UT: forunately, we have
-yet to update Roman date to handle the TD/UT distinction at all,
-so this is what it currently does.  We will test both pairs in
-both directions.
-]
-
-#| this sub doesn't belong here! XXX
+#| sub used for the test-values that we're checking against
 sub df($h = 0, $m = 0, $s = 0) { ((($s/60) + $m)/60 + $h) / 24 }
+
+#|[ The Roman dates we are checking in these tests are explicitly stated
+    by Meeus to be TD, not UT, hence the use of the :!u flag.
+]
 
 #plan 4;         XXX we need to add the reverse direction as well
 plan 2;
@@ -40,7 +15,7 @@ plan 2;
 #| p.78, example 10.a,
 #| Gregorian UT 1977-02-18t03:36:52 == TT 1977-02-18t03:37:40
 
-is-approx roman-date(jde(1977, 2, 18 + df(3,36,52)))[2],
+is-approx roman-date(jde(1977, 2, 18, 3, 36, 52), :!u)[2],
           18 + df(3,37,40),
           "UT Gregorian cal to TT";
 
@@ -55,7 +30,7 @@ is-approx roman-date(jde(1977, 2, 18 + df(3,36,52)))[2],
 #|
 #| Julian UT 0333-02-06t06 == TT 0333-02-06t07:42
 
-is-approx roman-date(jde(333, 2, 6 + 6/24, :j))[2],
+is-approx roman-date(jde(333, 2, 6 + 6/24, :j), :!u)[2],
 #         6 + df(7,42),
           6 + df(7, 42 + 20.64),
           "UT Julian cal to TT";

@@ -2,18 +2,24 @@ unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Horner;               #= for delta-tee
 use Date::Calendar::Julian;     #= for JDE before 1582
 
+# this belongs in Math::Precision, but I still need to turn it
+# from a class to a mere module XXX
+# This version XXX fails on input such as 6.0 and 72.00 though!
+# sub postradix { do with ($^n % 1).chars { 10 ** ($_ < 3 ?? 0 !! 2 - $_) } }
+
+#sub postradix {
+#       $^n.Str.split(/\./)[1].chars # RatStr? What?
+        # maybe Precision *does* have to be a class!
+#}
+
+
+
 # JD routines -- NOT FOR PUBLICATION
 # (the delta-tee routines are fine to publish though)
 # just for comparison, as Raku already implements these for us
 # for publication, need to implement all of these in terms of Raku built-ins
 # (when you rip out the stuff that's in here, copy any of it
 # worth saving to the Rktjd project)
-
-# several of these subs are for internal use and are exported
-# only for testing purposes. XXX you need to install a sub
-# EXPORT (before the "unit module" declaration) so that you can
-# selectively import these into .rakutest files while not having
-# users import them by default.
 
 
 # The jd() sub defined below is agnostic to timescale; it may be
@@ -137,12 +143,11 @@ sub roman-date( Real $jd is copy,
 #| I still think this is a silly function. But it's an
 #| established convention.
 #|
-#|
 #| For TT Gregorian (which is usually the case for Meeus's examples),
 #| call with :!u
-sub jc2k( $y, $mo, $d, $h, $m, $s, Bool :$u = True, Bool :$j
+sub jc2k( *@dtcomponents, Bool :$u = True, Bool :$j
 --> Real ) is export {
-        do with jde($y, $mo, $d, $h, $m, $s, :$u, :$j) {
+        do with jde(|@dtcomponents, :$u, :$j) {
                 ( $_ - J2000) / 36525
         }
 }
@@ -157,7 +162,7 @@ sub jc2k( $y, $mo, $d, $h, $m, $s, Bool :$u = True, Bool :$j
 #| nycthemera) back from the JD, like so:
 #|      day-of-week( $jde - $delta-tee )
 #| remember:  UT = ET - ΔT  and  ET = UT + ΔT
-sub day-of-week( Real $jd --> Int ) is export {
+sub day-of-week( Real $jd --> Int ) is export(:test) {
         my $jf = $jd.floor;
         $jf += ($jd - $jf < 0.5) ?? 1 !! 2;
         $jf % 7
@@ -552,7 +557,7 @@ constant %DELTA-T-HISTORIC := Hash[Real].new:
  1660.5  =>  37,     1660    =>  38,     1659.5  =>  39,     1659    =>  40,
  1658.5  =>  41,     1658    =>  43,     1657.5  =>  43,     1657    =>  44;
 
-sub delta-tee-lookup( Real $ym --> Real ) is export {
+sub delta-tee-lookup( Real $ym --> Real ) is export(:test) {
 #       my $yfrac = $ym % 1;
         my $nextmonth = (%DELTA-T.keys.max + 1/12).round(0.01);
         do given $ym {
@@ -604,7 +609,7 @@ sub delta-tee-lookup( Real $ym --> Real ) is export {
 #| Takes precomputed year + (month + 1/2)/12 as the argument
 #| Returns ΔT in seconds
 #| Exported for access by testing fxns. Need to add sub EXPORT
-sub delta-tee-approx( Real $ym --> Real ) is export {
+sub delta-tee-approx( Real $ym --> Real ) is export(:test) {
         do given $ym {
                 when $_ < -500 {
                        hquadratic( ($ym - 1820) / 100, -20, 0, 32 )

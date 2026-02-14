@@ -23,12 +23,12 @@ is-approx nutation-in-obliquity-linear( $jc ).deg,
           1/7200,                       # abs tol 1/2 arcsecond
           'nutation in obliquity';
 
-is-approx true-obliquity-cubic( $jc ).deg,
+is-approx earth-true-obliquity-cubic( $jc ).deg,
           1/7200,                       # abs tol 1/2 arcsecond
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
           'true obliquity - approximate';
 
-is-approx true-obliquity( $jc ).deg,
+is-approx earth-true-obliquity( $jc ).deg,
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
           1/7200,                       # abs tol 1/2 arcsecond
           'true obliquity - precise';
