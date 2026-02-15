@@ -127,6 +127,7 @@ sub roman-date( Real $jd is copy,
         my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);
         #| because we can't currently figure ΔT directly from JDE XXX
         if $u { return roman-date($jd + $DF - deltaT($y, $m), :!u) }
+        # look at the Sauter source, I think we can get it easily from there
 
         $y, $m, $d;
 }
