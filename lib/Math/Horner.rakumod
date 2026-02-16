@@ -1,6 +1,16 @@
 unit module Math::Horner:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 
+#| This doesn't really belong here, but before it was living in
+#| Astro::Moon, which is hardly the only thing that needs it.
+#| given a non-normalized number of degrees, return normalized angle
+#| this probably belongs in a new Math:: module within this distribution
+sub norm-deg( Real $deg --> Math::Angle ) is export {
+        Math::Angle.new(:rad(
+                Math::Angle.new(:deg( $deg )).normalize(:range(POSITIVE))
+        ))
+}
+
 # each of these horner-* subs returns a function to compute a polynomial with the given
 # coefficients using Horner's method (Meeus 1998, ch 1, p 11)
 # Examples:

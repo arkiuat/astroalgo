@@ -9,14 +9,6 @@ use Astro::Time;
 #
 # TODO mark the purely internal subs as `is export(:test`
 
-#| given a non-normalized number of degrees, return normalized angle
-#| this probably belongs in a new Math:: module within this distribution
-sub norm-deg( Real $deg --> Math::Angle ) {
-        Math::Angle.new(:rad(
-                Math::Angle.new(:deg( $deg )).normalize(:range(POSITIVE))
-        ))
-}
-
 #| Lp - mean longitude of the Moon, p 337-8, formula 47.1
 #| referred to mean equinox of date
 sub moon-mean-longitude( Real $jc --> Math::Angle ) is export(:test) {

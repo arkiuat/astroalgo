@@ -4,6 +4,15 @@ Meeus does not distinguish between TDT/TT and TDB because they differ
 from one another by at most 1.7 ms, and refers to them jointly as TD.
 This TD (Dynamical Time, but with the French acronym ordering) is to
 be understood as a direct historical continuation of Ephemeris Time.
+(Personally, I think that it was irresponsible of the IAU not to
+continue referring to TDT as Ephemeris Time while contrasting it with
+TDB, and even more irresponsible of them to later change the official
+name of TDT to TT. Although an argument can be made that both TDT and
+TDB are direct and continuous successors of ET, nowadays ground-based
+astronomers use TT in exactly the same way that we used to use ET,
+while the uses that are made of TDB did not exist the distinction
+between ET and TDB was first recognized.)
+
 The difference TD - UT is referred to as ∆T.
 
 Before 1955.5, the values are derived from records of lunar occultations
@@ -32,27 +41,17 @@ https://eclipse.gsfc.nasa.gov/LEcat5/uncertainty.html
 No measurements of ∆T are available before 1000 BCE, so it may be treated as
 we treat the future (other than immediate future), with data given only in
 TD. For conjectural activities, both periods (distant past and non-immediate
-future) are covered by a model of Huber (2000) may be used to estimate
-uncertainties, which we may apply to the results of any polynomial model for
-the actual ∆T in such times (again: any reference to ∆T or UT before 3000
-years ago or after a few decades into the future must be treated as purely
-conjectural).
+future) are covered by a model of Huber (2000) which may be used to estimate
+uncertainties, which we may in turn apply to the results of any polynomial
+model for the actual ∆T in such times (again: any reference to ∆T or UT
+before 3000 years ago or after a few decades into the future must be
+treated as purely conjectural).
 
-Currently ∆T ~ 69 s (and has been since 2017). At time of publication, Meeus
-gave an estimate for ∆T in 2015 of 80 s, far too high (I do not know if this
+Currently ∆T ~ 69 s (and has since 2017). At time of publication, Meeus gave
+an estimate for ∆T in 2015 of 80 s, far too high (I do not know if this
 dates to 1998 or all the way back to 1st edition 1991 and was not updated).
 My plan is to throw an error for attempts to look up ∆T very many years in
 the future and just stick to TD only for dealing with future events.
-
-Meeus's Table 10.A gives the value for the *beginning* of the even-numbered
-years from 1620 to 2010, so interpolation should be used at other dates.
-Now here pymeeus lets me down, ignoring the table of historical data and
-instead choosing to use NASA's polynomials for *all* ∆T values before 1972
-and in the future. My plan is to use these to generate tables which I can
-compare to the best published tables I can find, to judge for myself how
-these polynomials compare to a purely table-driven approach. If they are
-very good, then they represent a lossless compression of the actual table
-data, which means they're worth using.
 
 ## conventions (specifict to TD/UT)
 

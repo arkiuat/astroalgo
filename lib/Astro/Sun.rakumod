@@ -16,7 +16,7 @@ sub mean-longitude( $jc ) is export(:test) {
 }
 
 #| cross-quarters, pp 177-8, ch 27
-sub cross-quarter( $year is copy ) {
+sub approx-cross-quarter( $year is copy ) {
     my ($cq, $jde0);
     $year -= 1/8;
     ($year, $cq) = do with $year.round(1/4) { .floor, $_ % 1 }

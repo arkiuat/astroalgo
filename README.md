@@ -105,16 +105,34 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* ch 12, sidereal time (this is what you started with, and got
+  sidetracked by nutation--which this needs--before leaping
+  ahead to the Moon).  Also write tests for these!!
+
+* ch 21, precession
+
+* ch 23, aberration
+
+* ch 25, solar coordinates
+
 * ch 27, equinoxes and solstices
 
-* finish implementing the full-accuracy versions in
+* ch 28, equation of time
+
+* ch 15: rising, transit, and setting
+
+* ch 22: finish implementing the full-accuracy versions in
   Astro::Obliquity
+
+* ch 23: apparent place of a star [[ABERRATION calculations]]
 
 * ch 48, illuminated fraction of Moon's disk
 
 * ch 49, phases of the Moon
 
 * ch 50, perigee and apogee of the Moon
+
+* ch 16, atmospheric refraction
 
 * finish adding equation-of-time so you can test Astro::Sun::mean-longitude
 

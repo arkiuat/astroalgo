@@ -154,20 +154,62 @@ sub jc2k( *@dtcomponents, Bool :$u = True, Bool :$j
 }
 
 #| day of week (p 65)
-#| calling this sub is one of the few situations in which you
-#| might want a JD in UT rather than ET. You can abuse the :!u
-#| flag on UT args for this purpose, e.g.:
+#| we *don't* want to convert to ET before calling this sub, so call as:
 #|      day-of-week( jd( $year, $month, $day, :!u ) )
-#| otherwise, if you have JDE (in ET) and want to know the
-#| corresponding UT day of week, just subtract the delta-tee (in
-#| nycthemera) back from the JD, like so:
-#|      day-of-week( $jde - $delta-tee )
-#| remember:  UT = ET - ΔT  and  ET = UT + ΔT
 sub day-of-week( Real $jd --> Int ) is export(:test) {
         my $jf = $jd.floor;
         $jf += ($jd - $jf < 0.5) ?? 1 !! 2;
         $jf % 7
 }
+
+###################################################################
+#
+#       sidereal time
+#
+###################################################################
+
+#| mean-greenwich0ut-sidereal - formula 12.3, p 87
+#| Returns sidereal time YYYY-MM-DDt00:00:00Z at 0 geog longitude.
+#| Takes a YMD Roman date which must already be UT, not local time
+#| specify :!u because in this case we *don't* want to convert to ET.
+#| To guarantee midnight with a JDE, we'd need
+#|      $jde = ($jde + 0.5).floor - 0.5;
+#| but we are still in Roman date so we can just .floor it
+sub mean-greenwich0ut-sidereal( $y, $m = 1, $d is copy = 1
+--> Math::Angle) is export {
+        norm-deg( hcubic( jc2k($y, $m, $d.floor, :!u),
+                          100.46061837,
+                        36000.770053608,
+                            0.000387933,
+                           -1/38710000
+        ) )
+}
+
+#| mean-greenwich-sidereal1 - ch 12, p 87
+#| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
+sub mean-greenwich-sidereal1( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
+--> Math::Angle ) is export {
+        mean-greenwich0ut-sidereal($y, $mo, $d)
+      + 1.00273790935 * Math::Angle.new(:hour($h) :min($mi) :sec($s))
+}
+
+
+#| mean-greenwich-sidereal - formula 12.4, p 88
+#| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
+#| Unlike mean-greenwich-sidereal1, this accepts both :u and :j flags.
+sub mean-greenwich-sidereal( *@dtcomponents, Bool :$u = True, Bool :$j
+--> Math::Angle) is export {
+        norm-deg( hcubic( jc2k(|@dtcomponents, :$u, :$j),
+                          280.46061837,
+                        360.98564736629 * 36525,
+                            0.000387933,
+                           -1/38710000
+        ) )
+}
+
+# NOW WRITE TESTS and then write the apparent-sidereal-time
+# routines, which correct for nutation and obliquity
+
 
 ###################################################################
 #
@@ -183,9 +225,13 @@ sub day-of-week( Real $jd --> Int ) is export(:test) {
 #|  2. Morrison & Stephenson 2004 targeted -700 to 1600
 #|  3. domain of most-remote-past polynomial ends at -500
 #|  4. domain of most-remote-future polynomial begins at 2150
+#|
+#| However, now I'm recollecting my onetime resolve to disregard
+#| any attempts to obtain ΔT for the remote past or the
+#| not-so-remote future.
 sub delta-tee(Int $y, Int $m --> Real) {
         do given $y {
-                when $_ < -1300 { fail "date too remote to estimate ΔT" }
+                when $_ < -1600 { fail "date too remote to estimate ΔT" }
                 when -1300 <= $_ < -900 {
                         warn "ΔT error will be large for remote date";
                         proceed
@@ -193,11 +239,11 @@ sub delta-tee(Int $y, Int $m --> Real) {
                 when 1657 <= $_ < 2034 {
                         delta-tee-lookup( $y + ($m - 1) / 12 )
                 }
-                when 2550 <= $_ < 2950 {
+                when 2300 <= $_ < 2600 {
                         warn "ΔT error will be large for remote date";
                         proceed
                 }
-                when $_ > 2950 { fail "date too remote to estimate ΔT" }
+                when $_ > 2600 { fail "date too remote to estimate ΔT" }
                 default { # handles -1300 <= $_ < 1657 and
                           #          2034 <= $_ < 2950
                         delta-tee-approx( $y + ($m - 0.5) / 12 )
