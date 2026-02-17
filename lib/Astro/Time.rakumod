@@ -1,5 +1,6 @@
 unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
-use Math::Horner;               #= for delta-tee
+use Math::Horner;               #= for delta-tee & sidereal time
+use Math::Angle;                #= for sidereal time
 use Date::Calendar::Julian;     #= for JDE before 1582
 
 # this belongs in Math::Precision, but I still need to turn it
@@ -165,17 +166,20 @@ sub day-of-week( Real $jd --> Int ) is export(:test) {
 ###################################################################
 #
 #       sidereal time
+#       ut0greenwich-mean-sidereal
+#       greenwich-mean-sidereal1
+#       greenwich-mean-sidereal
 #
 ###################################################################
 
-#| mean-greenwich0ut-sidereal - formula 12.3, p 87
+#| ut0greenwich-mean-sidereal - formula 12.3, p 87
 #| Returns sidereal time YYYY-MM-DDt00:00:00Z at 0 geog longitude.
 #| Takes a YMD Roman date which must already be UT, not local time
 #| specify :!u because in this case we *don't* want to convert to ET.
 #| To guarantee midnight with a JDE, we'd need
 #|      $jde = ($jde + 0.5).floor - 0.5;
 #| but we are still in Roman date so we can just .floor it
-sub mean-greenwich0ut-sidereal( $y, $m = 1, $d is copy = 1
+sub ut0greenwich-mean-sidereal( $y, $m = 1, $d is copy = 1
 --> Math::Angle) is export {
         norm-deg( hcubic( jc2k($y, $m, $d.floor, :!u),
                           100.46061837,
@@ -187,17 +191,20 @@ sub mean-greenwich0ut-sidereal( $y, $m = 1, $d is copy = 1
 
 #| mean-greenwich-sidereal1 - ch 12, p 87
 #| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
-sub mean-greenwich-sidereal1( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
+sub greenwich-mean-sidereal1( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
 --> Math::Angle ) is export {
-        mean-greenwich0ut-sidereal($y, $mo, $d)
-      + 1.00273790935 * Math::Angle.new(:hour($h) :min($mi) :sec($s))
+       Math::Angle.new(:rad(
+            (   ut0greenwich-mean-sidereal($y, $mo, $d)
+              + 1.00273790935 * Math::Angle.new( :hour($h) :min($mi) :sec($s))
+            ).normalize(:range(POSITIVE))
+       ))
 }
 
 
 #| mean-greenwich-sidereal - formula 12.4, p 88
 #| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
 #| Unlike mean-greenwich-sidereal1, this accepts both :u and :j flags.
-sub mean-greenwich-sidereal( *@dtcomponents, Bool :$u = True, Bool :$j
+sub greenwich-mean-sidereal( *@dtcomponents, Bool :$u = True, Bool :$j
 --> Math::Angle) is export {
         norm-deg( hcubic( jc2k(|@dtcomponents, :$u, :$j),
                           280.46061837,

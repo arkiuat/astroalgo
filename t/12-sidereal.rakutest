@@ -1,0 +1,46 @@
+use Test;
+use Math::Angle;
+use Astro::Time :ALL;
+
+# when mean sidereal time at 0 UT, you have two ways
+# when mean sidereal time at any other time, you have two different ways
+
+plan 4;
+# plan 8;
+# repeat these tests for *apparent* sidereal time
+
+#| pp 88, example 12.a, Greenwich mean sidereal time at
+#| 1987 April 10, 0h UT
+
+#| test 1
+is-approx ut0greenwich-mean-sidereal( 1987, 4, 10 ).rad,
+          Math::Angle.new(:13hour :10min :sec(46.3668)).rad,
+          "GMST 1987-04-10t00Z, method 1";
+
+#| test 2 XXX FAILS
+my $gms19870410 = greenwich-mean-sidereal( 1987, 4, 10 );
+my $side131046 = Math::Angle.new(:13hour :10min :sec(46.3668));
+is-approx $gms19870410.rad,
+          $side131046.rad,
+          "method 2: " ~ $side131046.hms ~ " == " ~ $gms19870410.hms;
+
+
+#| pp 89, example 12.b, Greenwich mean sidereal time at
+#| 1987 April 10, 19:21:00 UT
+
+#| test 3
+is-approx greenwich-mean-sidereal1( 1987, 4, 10, 19, 21 ).rad,
+          Math::Angle.new(:8hour :34min :sec(57.0896)).rad,
+          "GMST 1987-04-10t19:21Z, method 1";
+
+#| test 4 XXX FAILS
+my $gms19870410101921 = greenwich-mean-sidereal( 1987, 4, 10, 19, 21 );
+my $side083557 = Math::Angle.new(:8hour :34min :sec(57.0896));
+is-approx $gms19870410101921.rad,
+          $side083557.rad,
+          "method 2: " ~ $side083557.hms ~ " == " ~ $gms19870410101921.hms;
+
+
+done-testing;
+
+# vi: expandtab shiftwidth=8

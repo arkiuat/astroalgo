@@ -195,6 +195,11 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
+* modify the Math::Angle TWEAK submethod so that it will also take
+  named arguments Str :$hms and Str :$dms to perform the functions of
+  from-hms() and from-dms(), which are currently subs not available in
+  method calls.
+
 ### completed
 
 * adding turns and HMS to Math::Angle
