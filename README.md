@@ -105,31 +105,21 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* ch 22: finish implementing the full-accuracy versions in
+  Astro::Nutation
+
 * ch 12, implement apparent sidereal time, and write tests.
   (Apparent sidereal time requires adding a term based on the nutation
   in longitude and Earth's true (not mean) obliquity.)
 
-* there are some duplicated sub names in Astro::Moon and
-  Astro::Nutation, and I expect they will crop up again, so I want to
-  regularize their naming. Make the following name changes, while
-  continuing to note prominently in the comments what Meeus calls
-  these things, both the phrase (which is the basis of the current/old
-  sub names) and the letter used.
+* write explicit tests for Math::Horner
 
-  moon-sun-mean-elongation D    ->          moon-sun-angle-mean
-  sun-mean-anomaly M            ->          earth-perihelion-angle-mean
-  moon-mean-anomaly M'          ->          moon-perigee-angle-mean
-  moon-argument-of-latitude F   ->          moon-node-angle-mean
-  moon-mean-longitude           ->          moon-longitude-mean
-  earth-mean-obliquity          ->          earth-obliquity-mean
-  earth-true-obliquity          ->          earth-obliquity-true
-  sun-mean-longitude            ->          sun-longitude-mean
-  moon-mean-longitude           ->          moon-longitude-mean
-  greenwich-mean-sidereal       ->          sidereal-greenwich-mean
-  ut0greenwich-mean-sidereal    ->          sidereal-ut0greenwich-mean
+* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
 
-  Note that the object whose angle is measured is listed first, and
-  second is the origin-direction from which the angle is measured.
+* sidereal time & transformation of coordinates
+
+* improve on rather unsatisfactory handling of ΔT in
+  Astro::Time::roman-date()
 
 * ch 21, precession
 
@@ -143,9 +133,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * ch 15: rising, transit, and setting
 
-* ch 22: finish implementing the full-accuracy versions in
-  Astro::Nutation
-
 * ch 23: apparent place of a star [[ABERRATION calculations]]
 
 * ch 48, illuminated fraction of Moon's disk
@@ -156,18 +143,9 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * ch 16, atmospheric refraction
 
-* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
-
-* sidereal time & transformation of coordinates
-
-* improve on rather unsatisfactory handling of ΔT in
-  Astro::Time::roman-date()
-
 * add functions to get DateTime back from jd and jde
 
 * write additional tests for jde() (more BCE years etc, dates in 1582, etc)
-
-* write explicit tests for Math::Horner
 
 * add error checks to warn when near the edge of the range-of-accuracy,
   and to fail when well outside of it.  Provide a :force option
@@ -181,6 +159,11 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   (and ET and TDT and Meeus's TD). The "augmentation" might be
   that the new class *has* a DateTime instead of *does*
   DateTime. (Recall delegation of method calls?)
+
+* modify the Math::Angle TWEAK submethod so that it will also take
+  named arguments Str :$hms and Str :$dms to perform the functions of
+  from-hms() and from-dms(), which are currently subs not available in
+  method calls.
 
 * limit false precision by returning
     Math::Angle.new(:rad( $result.rad.round($p)))
@@ -217,11 +200,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
-* modify the Math::Angle TWEAK submethod so that it will also take
-  named arguments Str :$hms and Str :$dms to perform the functions of
-  from-hms() and from-dms(), which are currently subs not available in
-  method calls.
-
 ### completed
 
 * adding turns and HMS to Math::Angle
@@ -243,3 +221,27 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   thing.
 
 * rename jc() to jc2k()
+
+* there are some duplicated sub names in Astro::Moon and Astro::Nutation,
+  and I expect they will crop up again, so I want to regularize their
+  naming. Make the following name changes, while continuing to note
+  prominently in the comments what Meeus calls these things, both the
+  phrase (which is the basis of the current/old sub names) and the letter
+  used.
+
+  moon-sun-mean-elongation D    ->          moon-sun-mean
+  sun-mean-anomaly M            ->          earth-perihelion-mean
+  moon-mean-anomaly M'          ->          moon-perigee-mean
+  moon-argument-of-latitude F   ->          moon-node-mean
+  moon-mean-longitude           ->          moon-longitude-mean
+  greenwich-mean-sidereal       ->          sidereal-greenwich-mean
+  ut0greenwich-mean-sidereal    ->          ut0sidereal-greenwich-mean
+  earth-mean-obliquity          ->          earth-obliquity-mean
+  earth-true-obliquity          ->          earth-obliquity-true
+  sun-mean-longitude            ->          sun-longitude-mean
+  mean-longitude                ->          longitude-mean
+
+  Note that the object whose angle is measured is listed first, and
+  second is the origin-direction from which the angle is measured.
+  I've omitted the infix '-angle-' from the first four, because these
+  subs are all clearly marked as returning Math::Angle objects.

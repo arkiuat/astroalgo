@@ -16,27 +16,27 @@ my $jc = jc2k(1992, 4, 12, :!u);        # Meeus specifies this is TD
 # tests 1 - 5
 my $abstol = 180e-6/pi;         #= 1 µrad
 
-is-approx moon-mean-longitude( $jc ).deg,                       # Lp
+is-approx moon-longitude-mean( $jc ).deg,                       # Lp
           Math::Angle.new(:deg(134.290182)).deg,
           $abstol,
           'mean longitude of Moon';
 
-is-approx moon-sun-mean-elongation( $jc ).deg,                  # D
+is-approx moon-sun-mean( $jc ).deg,                  # D
           Math::Angle.new(:deg(113.842304)).deg,
           $abstol,
           'mean elongation of Moon from Sun';
 
-is-approx sun-mean-anomaly( $jc ).deg,                          # M
+is-approx earth-perihelion-mean( $jc ).deg,                          # M
           Math::Angle.new(:deg( 97.643514)).deg,
           $abstol,
           'Sun-Earth mean anomaly (elongation from periapsis)';
 
-is-approx moon-mean-anomaly( $jc ).deg,                         # Mp
+is-approx moon-perigee-mean( $jc ).deg,                         # Mp
           Math::Angle.new(:deg(  5.150833)).deg,
           $abstol,
           'Moon mean anomaly (elongation from perigee)';
 
-is-approx moon-argument-of-latitude( $jc ).deg,                 # F
+is-approx moon-node-mean( $jc ).deg,                 # F
           Math::Angle.new(:deg(219.889721)).deg,
           $abstol,
           'argument of latitude (elongation from ascending node';

@@ -61,6 +61,10 @@ sub h7polynom($x, $a, $b, $c, $d, $e, $f, $g, $h ) is export {
         &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g, $h] ))($x)
 }
 
+sub h10polynom($x, $a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k ) is export {
+        &(horner-polynomial( [$a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k] ))($x)
+}
+
 # convenience functions (deg-quadratic, etc may be added soon)
 
 #| Given a non-normalized number of degrees, return normalized angle.
@@ -81,7 +85,6 @@ sub deg-linear( $T, $a, $b --> Math::Angle ) is export {
 sub deg-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
         Math::Angle.new( :deg( hcubic($T, $a, $b, $c, $d)) )
 }
-
 
 # These next two are not actually used yet, just examples.
 

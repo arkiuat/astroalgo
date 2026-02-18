@@ -1,16 +1,20 @@
 unit class Math::Precision:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 
-# rather less ambitiously, thinking of this as a module instead
-# of a class, here are some routines that would be immediately
-# useful
-#
-sub postradix {
+=begin comment
+# rather less ambitiously, was thinking of this as a module instead of a class
+# but both of these versions fail on input such as 6.0 and 72.00
+# so maybe Precision *does* have to be a class!
+
+sub postradix-num {
         do with ($^n % 1).chars {
                 10 ** ($_ < 3 ??   0   !!  2 - $_)
         }
 }
-#sub postradix { do with ($^n % 1).chars { 10 ** ($_ < 3 ?? 0 !! 2 - $_) } }
 
+sub postradix-str {
+       $^n.Str.split(/\./)[1].chars             # RatStr? What?
+}
+=end comment
 
 
 # ALSO NEED TO THINK ABOUT HOW WE CAN USE THIS WITH MATH::ANGLE

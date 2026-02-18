@@ -12,91 +12,87 @@ use Math::Horner;
 # When a formula calls for Julian-millennia (or even myriads), we use $jc as the
 # arg and make the adjustment internally.
 
-# this is the full-precision version
-sub earth-true-obliquity( $jc --> Math::Angle ) is export {
-#       earth-mean-obliquity($jc) + nutation-in-obliquity($jc)       # NYI
-        earth-mean-obliquity($jc) + nutation-in-obliquity-linear($jc)
-}
+########
+#       ε-sub-0 : Earth's mean obliquity
+#
 
-# earth-true-obliquity-cubic is less precise: use only when resource-limited
-sub earth-true-obliquity-cubic( $jc --> Math::Angle ) is export {
-        earth-mean-obliquity-cubic($jc) + nutation-in-obliquity-linear($jc)
-}
+#| Meeus gives this constant as :23deg :26min :sec(21.448) both in 22.2
+#| and 22.3 (p 147), but we need uniform units to use the Horner polynom
+#| functions, and all the other coefficients are in arcseconds
+#
+# constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :sec(84381.448) );
+constant MEAN-OBLIQUITY-BASIS = 84381.448; # raw arcseconds
 
-=begin comment
-The tricky part with the next two subs is that the constant term (which we have
-already in Math::Angle form as MEAN-OBLIQUITY-BASIS) is in given in degrees
-(DMS), but the remaining coefficients are given in arcseconds/JC.
-This is why we don't use horner-polynomial() here.
-
-Can you refactor this better if you just convert the constant to arcseconds?
-=end comment
-
-constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :23deg, :26min, :sec(21.448) );
-
-#| Lasker's mean-obliquity formula (22.3 in Meeus) is a polynomial of degree 10
-sub earth-mean-obliquity( $jc, :$force = False
---> Math::Angle ) is export {
-        if $jc.abs > 100 {           #= inaccuracy > 2 arcsec
-                fail 'earth-mean-obliquity will be meaningless' unless $force;
-                warn 'earth-mean-obliquity will be inaccurate'
-        }
-        my $jmyr = $jc / 100;  #= arg to Lasker's is myriannums, not centuries
-        my @coeff = [  -4890.93,
-                          -1.55,
-                        1999.25,
-                         -51.38,
-                        -249.67,
-                         -39.05,
-                           7.12,
-                          27.87,
-                           5.79,
-                           2.45 ];
-        my $arcsec = 0;
-        for @coeff.reverse {
-                $arcsec += $_;
-                $arcsec *= $jmyr;
-        }
-        MEAN-OBLIQUITY-BASIS + Math::Angle.new(:sec( $arcsec ))
-        # Compare the above to code from Math::Horner::horner-polynomial:
-        # unlike there (below), here (above) the constant term is separated
-        # out and added back in at the end. That's why the addition and
-        # multiplication happen in different orders within the two loops.
-        #
-        #       my $accum = @coeff.pop;
-        #       for @coeff.reverse {
-        #               $accum *= $x;
-        #               $accum += $_;
-        #       }
-        #       $accum
-        #
-        # Again, we do this because Meeus gives the constant term in DMS
-        # and all the other coefficients in arcseconds. We may see this
-        # situation again and may want to generalize this "exceptional"
-        # approach.
-
-}
-
-# earth-mean-obliquity-cubic offers less precision: use if resource-limited
-sub earth-mean-obliquity-cubic( $jc, :$force = False
+#| earth-obliquity-mean-cubic (22.2, p 147) The IAU's fomula for ε-sub-0
+#| The error reaches 1 arcsecond over 2000 years, and 10 arcseconds
+#| over 4000 years. Prefer earth-obliquity-mean() for better accuracy;
+#| use this one only if resource-limited.
+sub earth-obliquity-mean-cubic( $jc, :$force = False
 --> Math::Angle ) is export {
         if $jc.abs > 40 {               # inaccuracy > 10 arcsec
-                fail 'use earth-mean-obliquity instead'unless $force;
-                warn 'earth-mean-obliquity-cubic will be very imprecise'
+                fail 'use earth-obliquity-mean instead'unless $force;
+                warn 'earth-obliquity-mean-cubic will be very imprecise'
         }
         elsif $jc.abs > 20 {            # inaccuracy > 1 arcsec
-                warn 'earth-mean-obliquity-cubic too imprecise'unless $force;
+                warn 'earth-obliquity-mean-cubic too imprecise'unless $force;
         }
-        MEAN-OBLIQUITY-BASIS + Math::Angle.new(:sec(
-                $jc * ( -46.8150 + $jc * ( 0.00059 + $jc * 0.001813 ) )
-        ))
+        Math::Angle.new( :sec( hcubic($jc,
+                                      MEAN-OBLIQUITY-BASIS,
+                                     -46.8150,
+                                      0.00059,
+                                      0.001813
+        ) ) )
 }
 
-###### NUTATION ################################################################
+#| Lasker's mean-obliquity formula (22.3 in Meeus) is a polynomial of degree 10
+#| and gives full precision of 
+sub earth-obliquity-mean( $jc, :$force = False
+--> Math::Angle ) is export {
+        if $jc.abs > 100 {           #= inaccuracy > 2 arcsec
+                fail 'earth-obliquity-mean will be meaningless' unless $force;
+                warn 'earth-obliquity-mean will be inaccurate'
+        }
+        my $jmyr = $jc / 100;  #= arg to Lasker's is myriannums, not centuries
+        Math::Angle.new( :sec( h10polynom($jmyr,
+                                          MEAN-OBLIQUITY-BASIS,
+                                         -4890.93,
+                                         -1.55,
+                                       1999.25,
+                                        -51.38,
+                                       -249.67,
+                                        -39.05,
+                                          7.12,
+                                         27.87,
+                                          5.79,
+                                          2.45
+        ) ) )
+}
+
+########
+#       ε : Earth's true obliquity
+#
+# both of these next two stem from an unnumbered formula, bottom of p 147
+
+#| this is the full-precision version
+sub earth-obliquity-true( $jc --> Math::Angle ) is export {
+#       earth-obliquity-mean($jc) + nutation-in-obliquity($jc)       # NYI
+        earth-obliquity-mean($jc) + nutation-in-obliquity-linear($jc)
+}
+
+#| earth-obliquity-true-cubic is less precise: use only when resource-limited
+sub earth-obliquity-true-cubic( $jc --> Math::Angle ) is export {
+        earth-obliquity-mean-cubic($jc) + nutation-in-obliquity-linear($jc)
+}
+
+########
+#       Δψ  nutation in longitude
+#       Δε  nutation in obliquity
+#
+
 
 # When full accuracy is not needed (nearest arcsecond suffices), use
-#       nutation-in-longitude-linear($jc)               for Δ ψ  and
-#       nutation-in-obliquity-linear($jc)               for Δ ε
+#       nutation-in-longitude-linear($jc)               for Δψ  and
+#       nutation-in-obliquity-linear($jc)               for Δε
 
 # The following four functions are used both in
 # 1. the imprecise method (immediately following) and
@@ -110,9 +106,9 @@ sub earth-mean-obliquity-cubic( $jc, :$force = False
 # a comment below for comparison.
 
 
-#| D : similar to the cubic terms of Astro::Moon::moon-sun-mean-elongation,
+#| D : similar to the cubic terms of Astro::Moon::moon-sun-mean,
 #|                                   which is quartic
-sub moon-sun-mean-elongation( $jc --> Math::Angle ) {
+sub moon-sun-mean( $jc --> Math::Angle ) {
         Math::Angle.new( :deg( hcubic(
                 $jc, 297.85036,   445267.111480,  -0.0019142, 1/189474
         ) ) )
@@ -121,8 +117,8 @@ sub moon-sun-mean-elongation( $jc --> Math::Angle ) {
 # -1/113065000))
 }
 
-#| M : similar to Astro::Moon::sun-mean-anomaly
-sub sun-mean-anomaly( $jc --> Math::Angle ) {
+#| M : similar to Astro::Moon::earth-perihelion-mean
+sub earth-perihelion-mean( $jc --> Math::Angle ) {
         Math::Angle.new( :deg( hcubic(
                 $jc, 357.52772,   35999.050340,  -0.0001603, 1/300000
         ) ) )
@@ -131,8 +127,8 @@ sub sun-mean-anomaly( $jc --> Math::Angle ) {
 }
 
 #| M′ : moon mean anomaly (mean angle between Moon and perigee)
-#| similar to cubic terms of Astro::Moon::moon-mean-anomaly, which is quartic
-sub moon-mean-anomaly( $jc --> Math::Angle ) {
+#| similar to cubic terms of Astro::Moon::moon-perigee-mean, which is quartic
+sub moon-perigee-mean( $jc --> Math::Angle ) {
         Math::Angle.new( :deg( hcubic(
                 $jc, 134.96298,   477198.867398,  0.0086972, 1/56250
         ) ) )
@@ -142,9 +138,9 @@ sub moon-mean-anomaly( $jc --> Math::Angle ) {
 }
 
 #| F : arg of lat (mean angle between Moon and node)
-#| similar to cubic terms of Astro::Moon::moon-argument-of-latitude,
+#| similar to cubic terms of Astro::Moon::moon-node-mean,
 #|                               which is quartic
-sub moon-argument-of-latitude( $jc --> Math::Angle ) {
+sub moon-node-mean( $jc --> Math::Angle ) {
         Math::Angle.new( :deg( hcubic(
                 $jc, 93.27191,   483202.017538,  -0.0036825,  1/327270
         ) ) )
@@ -167,13 +163,13 @@ sub node-longitude-linear( $jc --> Math::Angle ) {
 }
 
 #| L
-sub sun-mean-longitude( $jc --> Math::Angle ) {
+sub sun-longitude-mean( $jc --> Math::Angle ) {
         Math::Angle.new( :deg( hlinear( $jc, 280.4665,  36000.7698 ) ) )
-} #= note this is different from Astro::Sun::mean-longitude
+} #= note this is different from Astro::Sun::longitude-mean
 
 
-#| L′ : the linear terms of Astro::Moon::moon-mean-longitude, which is quartic
-sub moon-mean-longitude( $jc --> Math::Angle ) {
+#| L′ : the linear terms of Astro::Moon::moon-longitude-mean, which is quartic
+sub moon-longitude-mean( $jc --> Math::Angle ) {
         Math::Angle.new( :deg( hlinear( $jc, 218.3165,    481267.8813 ) ) )
 #                    norm-deg(hquartic( $jc, 218.3164477, 481267.88123421,
 #                                       -0.0015786, 1/538841, 1/65194000))
@@ -183,8 +179,8 @@ sub moon-mean-longitude( $jc --> Math::Angle ) {
 sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
         Math::Angle.new( :sec(
                   -17.20 * node-longitude-linear($jc).sin
-                -   1.32 * (2 * sun-mean-longitude($jc)).sin
-                -   0.23 * (2 * moon-mean-longitude($jc)).sin
+                -   1.32 * (2 * sun-longitude-mean($jc)).sin
+                -   0.23 * (2 * moon-longitude-mean($jc)).sin
                 +   0.21 * (2 * node-longitude-linear($jc)).sin
         ) )
 }
@@ -193,8 +189,8 @@ sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
 sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
         Math::Angle.new( :sec(
                     9.20 * node-longitude-linear($jc).cos
-                +   0.57 * (2 * sun-mean-longitude($jc)).cos
-                +   0.10 * (2 * moon-mean-longitude($jc)).cos
+                +   0.57 * (2 * sun-longitude-mean($jc)).cos
+                +   0.10 * (2 * moon-longitude-mean($jc)).cos
                 +   0.09 * (2 * node-longitude-linear($jc)).cos
         ) )
 }
@@ -224,15 +220,17 @@ is the same order used in NASA's SPICE library, and IAU's SOFA.
 
 There are nine coefficients in each row, and these are (by index):
 0 - 4 multipliers for D, M, M', F, and Ω  respectively
-5 - 6 coefficients of the sine of the argument (Δ ψ )
-7 - 8 coefficients of the cosine of the argument (Δ ε )
+5 - 6 coefficients of the sine of the argument (Δψ)
+7 - 8 coefficients of the cosine of the argument (Δε)
 
-D is moon-sun-mean-elongation,
-M is sun-mean-anomaly,
-M′is moon-mean-anomaly,
-F is moon-argument-of-latitude, and
-Ω  is longitude of the ascending node of the Moon's mean orbit on
-      the ecliptic, measured from the mean equinox of date.
+D is moon-sun-mean (mean elongation),
+M is earth-perihelion-mean (Sun's mean anomaly),
+M′is moon-perigee-mean (Moon's mean anomaly),
+F is moon-node-mean (Moon's argument of latitude), and
+Ω is node-longitude (longitude of the ascending node of the Moon's mean
+                     orbit on the ecliptic, measured from the mean equinox
+                     of date).
+  Might want to change the name of that last one to node-longitude-mean 
 
 To compute with these, they should be sorted from least significant to
 most significant, then accumulated in that order to prevent floating
@@ -240,9 +238,10 @@ point rounding. (Although even better, in Raku we should instead make
 sure that only rational arithmetic is used and not floating-point.)
 =end comment
 
-#| Table 3.222.1  (Table 22.A on pp 144-5 of Meeus 1998 is an abridgement of this)
-#| These should be spaced out evenly with signs and radix points aligned,
-#| but do that with code, not by hand.
+#| Table 3.222.1  (Table 22.A on pp 144-5 of Meeus 1998 is an abridgement
+#| of this) These should be spaced out evenly with signs and radix points
+#| aligned, and also post-radix 0's omitted, but do that with code, not
+#| by hand.
 my constant @coefficients_nut1980 = [
     [0, 0, 0, 0, 1, -171996.0, -174.2, 92025.0, 8.9],
     [0, 0, 0, 0, 2, 2062.0, 0.2, -895.0, 0.5],

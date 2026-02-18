@@ -13,13 +13,13 @@ plan 4;
 #| 1987 April 10, 0h UT
 
 #| test 1
-is-approx ut0greenwich-mean-sidereal( 1987, 4, 10 ).rad,
+is-approx ut0sidereal-greenwich-mean( 1987, 4, 10 ).rad,
           Math::Angle.new(:13hour :10min :sec(46.3668)).rad,
           "GMST 1987-04-10t00Z, method 1";
 
 #| test 2 XXX FAILS
-todo "we can get by with just the ut0-greenwich-sidereal based method for now";
-my $gms19870410 = greenwich-mean-sidereal2( 1987, 4, 10 );
+todo "we can get by with just the ut0sidereal-greenwich based method for now";
+my $gms19870410 = sidereal-greenwich-mean2( 1987, 4, 10 );
 my $side131046 = Math::Angle.new(:13hour :10min :sec(46.3668));
 is-approx $gms19870410.rad,
           $side131046.rad,
@@ -30,13 +30,13 @@ is-approx $gms19870410.rad,
 #| 1987 April 10, 19:21:00 UT
 
 #| test 3
-is-approx greenwich-mean-sidereal( 1987, 4, 10, 19, 21 ).rad,
+is-approx sidereal-greenwich-mean( 1987, 4, 10, 19, 21 ).rad,
           Math::Angle.new(:8hour :34min :sec(57.0896)).rad,
           "GMST 1987-04-10t19:21Z, method 1";
 
 #| test 4 XXX FAILS
-todo "we can get by with just the ut0-greenwich-sidereal based method for now";
-my $gms19870410101921 = greenwich-mean-sidereal2( 1987, 4, 10, 19, 21 );
+todo "we can get by with just the ut0sidereal-greenwich based method for now";
+my $gms19870410101921 = sidereal-greenwich-mean2( 1987, 4, 10, 19, 21 );
 my $side083557 = Math::Angle.new(:8hour :34min :sec(57.0896));
 is-approx $gms19870410101921.rad,
           $side083557.rad,

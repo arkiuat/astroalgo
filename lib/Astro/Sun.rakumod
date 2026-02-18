@@ -2,9 +2,9 @@ unit module Astro::Sun:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
 
-#| for equation of time, call as Astro::Sun::mean-longitude.
+#| for equation of time, call as Astro::Sun::longitude-mean.
 #| p 183 (ch 28) of Meeus 1998
-sub mean-longitude( $jc ) is export(:test) {
+sub longitude-mean( $jc ) is export(:test) {
         Math::Angle.new( :deg( hquintic($jc,
                                         280.4664567,
                                      360007.6982779,
