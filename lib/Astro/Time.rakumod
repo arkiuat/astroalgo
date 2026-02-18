@@ -189,9 +189,9 @@ sub ut0greenwich-mean-sidereal( $y, $m = 1, $d is copy = 1
         ) )
 }
 
-#| mean-greenwich-sidereal1 - ch 12, p 87
+#| greenwich-mean-sidereal - ch 12, p 87
 #| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
-sub greenwich-mean-sidereal1( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
+sub greenwich-mean-sidereal( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
 --> Math::Angle ) is export {
        Math::Angle.new(:rad(
             (   ut0greenwich-mean-sidereal($y, $mo, $d)
@@ -200,11 +200,12 @@ sub greenwich-mean-sidereal1( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
        ))
 }
 
-
-#| mean-greenwich-sidereal - formula 12.4, p 88
+#| XXX FAILS, but we can get by with just greenwich-mean-sidereal above,
+#|              so move on for now!!!
+#| greenwich-mean-sidereal2 - formula 12.4, p 88
 #| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
-#| Unlike mean-greenwich-sidereal1, this accepts both :u and :j flags.
-sub greenwich-mean-sidereal( *@dtcomponents, Bool :$u = True, Bool :$j
+#| Unlike mean-greenwich-sidereal (for now), this accepts both :u and :j flags.
+sub greenwich-mean-sidereal2( *@dtcomponents, Bool :$u = True, Bool :$j
 --> Math::Angle) is export {
         norm-deg( hcubic( jc2k(|@dtcomponents, :$u, :$j),
                           280.46061837,

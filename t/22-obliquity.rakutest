@@ -1,7 +1,7 @@
 use Test;
 use Math::Angle;
 use Astro::Time;
-use Astro::Obliquity;
+use Astro::Nutation;
 
 # Meeus specifies 1987-04-10 at 0h TD.
 # Δ T at this time was about 55 s, so apparently this means

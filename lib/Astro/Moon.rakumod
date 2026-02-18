@@ -46,7 +46,7 @@ sub sun-mean-anomaly( Real $jc --> Math::Angle ) is export(:test) {
 }
 
 # Mp - Moon's mean anomaly, p 338, formula 47.4
-# (mean angle between Moon and its perigee)
+# (mean angle between Moon and perigee)
 sub moon-mean-anomaly( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hquartic( $jc,
                             134.9633694,
@@ -58,7 +58,7 @@ sub moon-mean-anomaly( Real $jc --> Math::Angle ) is export(:test) {
 }
 
 # F - Moon's argument of latitude, p 338, formula 47.5
-# (mean angle between Moon and its ascending node)
+# (mean angle between Moon and node)
 sub moon-argument-of-latitude( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hquartic( $jc,
                              93.2720950,

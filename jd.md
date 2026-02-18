@@ -95,7 +95,7 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * add error checks to warn when near the edge of the range-of-accuracy,
   and to fail when well outside of it.  Provide a :force option
   to quiet the warning and turn the failure into a warning.  See
-  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
+  Astro::Nutation::equator-ecliptic-mean-obliquity-cubic for an
   example of this.
 
 ### completed

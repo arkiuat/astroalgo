@@ -11,7 +11,7 @@
         "Astro::Sun" : "lib/Astro/Sun.rakumod",
         "Astro::Moon" : "lib/Astro/Moon.rakumod",
         "Astro::Time" : "lib/Astro/Time.rakumod",
-        "Astro::Obliquity" : "lib/Astro/Obliquity.rakumod",
+        "Astro::Nutation" : "lib/Astro/Nutation.rakumod",
         "Astro::Coordinates" : "lib/Astro/Coordinates.rakumod"
     },
     "raku" : "6.d",

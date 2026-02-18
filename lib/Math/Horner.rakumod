@@ -1,16 +1,17 @@
 unit module Math::Horner:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
+# calculating utilities including but not limited to Horner polynomials
 
-# each of these horner-* subs returns a function to compute a polynomial with the given
-# coefficients using Horner's method (Meeus 1998, ch 1, p 11)
-# Examples:
-#       horner-polynomial( [$a, $b, $c, $d, $e, $f] )
+# Each of these horner-* subs returns a function to compute a polynomial
+# with the given coefficients using Horner's method (Meeus 1998, ch 1,
+# p 11). Examples:
+#     horner-polynomial( [$a, $b, $c, $d, $e, $f] )
 # returns the quintic function
-#       sub ($x) { $a + $x * ($b + $x * ($c + $x * ($d + $x * ($e + $x * $f)))) }
+#     sub($x) { $a + $x *($b + $x *($c + $x *($d + $x *($e + $x * $f)))) }
 #
-#       horner-polynomial( [$a, $b, $c] )
+#     horner-polynomial( [$a, $b, $c] )
 # returns the quadratic function
-#       sub ($x) { $a + $x * ($b + $x * $c) }
+#     sub ($x) { $a + $x * ($b + $x * $c) }
 
 #| generic version to handle higher-degree polynomials than quintics
 sub horner-polynomial( @coeff --> Sub ) is export {
@@ -62,28 +63,38 @@ sub h7polynom($x, $a, $b, $c, $d, $e, $f, $g, $h ) is export {
 
 # convenience functions (deg-quadratic, etc may be added soon)
 
-sub deg-linear( $T, $a, $b --> Math::Angle ) is export {
-        Math::Angle.new( :deg( hlinear($T, $a, $b)) )
-}
-
-sub deg-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
-        Math::Angle.new( :deg( hcubic($T, $a, $b, $c, $d)) )
-}
-
-# not actually used yet, just an example
-sub sec-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
-        Math::Angle.new( :sec( hcubic($T, $a, $b, $c, $d)) )
-}
-
 #| Given a non-normalized number of degrees, return normalized angle.
 sub norm-deg( Real $deg --> Math::Angle ) is export {
         Math::Angle.new(:rad(
                 Math::Angle.new(:deg( $deg )).normalize(:range(POSITIVE))
         ))
 }
-#= (This doesn't really belong here, but before it was living in
-#= Astro::Moon, which is hardly the only thing that needs it:
-#= it kind of goes along with deg-cubic and that lot, but all of
-#= these probably belong in an entirely new Math::NameMe module.)
+
+#| I think maybe these two have to go
+
+#| just like norm-deg(hlinear()) except deg-linear() does not normalize
+sub deg-linear( $T, $a, $b --> Math::Angle ) is export {
+        Math::Angle.new( :deg( hlinear($T, $a, $b)) )
+}
+
+#| just like norm-deg(hcubic()) except deg-cubic() does not normalize
+sub deg-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
+        Math::Angle.new( :deg( hcubic($T, $a, $b, $c, $d)) )
+}
+
+
+# These next two are not actually used yet, just examples.
+
+#| Given a non-normalized number of seconds, return normalized angle.
+sub norm-sec( Real $sec --> Math::Angle ) is export {
+        Math::Angle.new(:rad(
+                Math::Angle.new(:sec( $sec )).normalize(:range(POSITIVE))
+        ))
+}
+
+#| just like norm-sec(hcubic()) except sec-cubic() does not normalize
+sub sec-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
+        Math::Angle.new( :sec( hcubic($T, $a, $b, $c, $d)) )
+}
 
 # vi: expandtab shiftwidth=8

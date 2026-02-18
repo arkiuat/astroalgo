@@ -1,9 +1,10 @@
-unit module Astro::Obliquity:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
+unit module Astro::Nutation:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
-# functions for computing obliquity,
+# Ch 22,  Nutation and the Obliquity of the Earth (Meeus 1998)
+# functions for computing Earth's mean obliquity,
 #                         nutation in obliquity, and
-#                         nutation in celestial longitude
+#                         nutation in (celestial) longitude
 
 # Time is in TD Julian-centuries from epoch J2000.0 (2451545.0) throughout!
 # namely (JDE - J2000) / 36525
@@ -27,6 +28,8 @@ The tricky part with the next two subs is that the constant term (which we have
 already in Math::Angle form as MEAN-OBLIQUITY-BASIS) is in given in degrees
 (DMS), but the remaining coefficients are given in arcseconds/JC.
 This is why we don't use horner-polynomial() here.
+
+Can you refactor this better if you just convert the constant to arcseconds?
 =end comment
 
 constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :23deg, :26min, :sec(21.448) );
@@ -55,11 +58,10 @@ sub earth-mean-obliquity( $jc, :$force = False
                 $arcsec *= $jmyr;
         }
         MEAN-OBLIQUITY-BASIS + Math::Angle.new(:sec( $arcsec ))
-
-        # Compare the above to code from Math::Horner::horner-polynomial: unlike
-        # there (below), here (above) the constant term is separated out and added
-        # back in at the end. That's why the addition and multiplication happen in
-        # different orders within the two loops.
+        # Compare the above to code from Math::Horner::horner-polynomial:
+        # unlike there (below), here (above) the constant term is separated
+        # out and added back in at the end. That's why the addition and
+        # multiplication happen in different orders within the two loops.
         #
         #       my $accum = @coeff.pop;
         #       for @coeff.reverse {
@@ -68,14 +70,15 @@ sub earth-mean-obliquity( $jc, :$force = False
         #       }
         #       $accum
         #
-        # Again, we do this because Meeus gives the constant term in DMS and all
-        # the other coefficients in arcseconds. We may see this situation again
-        # and may want to generalize this "exceptional" approach.
+        # Again, we do this because Meeus gives the constant term in DMS
+        # and all the other coefficients in arcseconds. We may see this
+        # situation again and may want to generalize this "exceptional"
+        # approach.
+
 }
 
-# earth-mean-obliquity-cubic offers less precision: use only when resource-limited
-sub earth-mean-obliquity-cubic( $jc,
-                                          :$force = False
+# earth-mean-obliquity-cubic offers less precision: use if resource-limited
+sub earth-mean-obliquity-cubic( $jc, :$force = False
 --> Math::Angle ) is export {
         if $jc.abs > 40 {               # inaccuracy > 10 arcsec
                 fail 'use earth-mean-obliquity instead'unless $force;
@@ -99,26 +102,55 @@ sub earth-mean-obliquity-cubic( $jc,
 # 1. the imprecise method (immediately following) and
 # 2. the precise (1980 IAU theory) method (further below, NYI).
 # The parameter is TD in Julian centuries from the epoch J2000.0;
-# all four are defined on p 144, ch 22, Meeus 1998, as is Ω  (node longitude)
+# all four are defined on p 144, ch 22, Meeus 1998, as is Ω (node longitude)
 
-#| D
+# Where similarities obtain between the functions here and
+# similarly named ones in Astro::Moon, the content of the
+# Astro::Moon one (which is usually more detailed) is copied in
+# a comment below for comparison.
+
+
+#| D : similar to the cubic terms of Astro::Moon::moon-sun-mean-elongation,
+#|                                   which is quartic
 sub moon-sun-mean-elongation( $jc --> Math::Angle ) {
-        deg-cubic( $jc, 297.85036, 445267.111480, -0.0019142, 1/189474 )
+        Math::Angle.new( :deg( hcubic(
+                $jc, 297.85036,   445267.111480,  -0.0019142, 1/189474
+        ) ) )
+# norm-deg(hquartic(
+#               $jc, 297.8501921, 445267.1114034, -0.0018819, 1/545868,
+# -1/113065000))
 }
 
-#| M
+#| M : similar to Astro::Moon::sun-mean-anomaly
 sub sun-mean-anomaly( $jc --> Math::Angle ) {
-        deg-cubic( $jc, 357.52772,  35999.050340, -0.0001603, 1/300000 )
+        Math::Angle.new( :deg( hcubic(
+                $jc, 357.52772,   35999.050340,  -0.0001603, 1/300000
+        ) ) )
+# norm-deg(hcubic(
+#               $jc, 357.5291092, 35999.0502909, -0.0001536, 1/24490000) )
 }
 
-#| M′
+#| M′ : moon mean anomaly (mean angle between Moon and perigee)
+#| similar to cubic terms of Astro::Moon::moon-mean-anomaly, which is quartic
 sub moon-mean-anomaly( $jc --> Math::Angle ) {
-        deg-cubic( $jc, 134.96298, 477198.867398,  0.0086972, 1/ 56250 )
+        Math::Angle.new( :deg( hcubic(
+                $jc, 134.96298,   477198.867398,  0.0086972, 1/56250
+        ) ) )
+# norm-deg(hquartic(
+#               $jc, 134.9633694, 477198.8675055, 0.0087414, 1/69699,
+# -1/14712000))
 }
 
-#| F
+#| F : arg of lat (mean angle between Moon and node)
+#| similar to cubic terms of Astro::Moon::moon-argument-of-latitude,
+#|                               which is quartic
 sub moon-argument-of-latitude( $jc --> Math::Angle ) {
-        deg-cubic( $jc,  93.27191, 483202.017538, -0.0036825, 1/327270 )
+        Math::Angle.new( :deg( hcubic(
+                $jc, 93.27191,   483202.017538,  -0.0036825,  1/327270
+        ) ) )
+# norm-deg(hquartic(
+#               $jc, 93.2720950, 483202.0175233, -0.0036539, -1/3256000,
+# 1/863310000))
 }
 
 ################################################################################
@@ -131,38 +163,40 @@ sub moon-argument-of-latitude( $jc --> Math::Angle ) {
 #| mean orbit on the ecliptic, measured from the mean equinox of date.
 #| Ω    (less precise)
 sub node-longitude-linear( $jc --> Math::Angle ) {
-        deg-linear( $jc, 125.04452,   -1934.136261 )
+        Math::Angle.new( :deg( hlinear( $jc, 125.04452, -1934.136261) ) )
 }
 
 #| L
 sub sun-mean-longitude( $jc --> Math::Angle ) {
-        deg-linear( $jc, 280.4665,  36000.7698 )
+        Math::Angle.new( :deg( hlinear( $jc, 280.4665,  36000.7698 ) ) )
 } #= note this is different from Astro::Sun::mean-longitude
 
 
-#| L′
+#| L′ : the linear terms of Astro::Moon::moon-mean-longitude, which is quartic
 sub moon-mean-longitude( $jc --> Math::Angle ) {
-        deg-linear( $jc, 218.3165, 481267.8813 )
+        Math::Angle.new( :deg( hlinear( $jc, 218.3165,    481267.8813 ) ) )
+#                    norm-deg(hquartic( $jc, 218.3164477, 481267.88123421,
+#                                       -0.0015786, 1/538841, 1/65194000))
 }
 
-#| Δ ψ
+#| Δψ
 sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
-        Math::Angle.new(:sec(
+        Math::Angle.new( :sec(
                   -17.20 * node-longitude-linear($jc).sin
                 -   1.32 * (2 * sun-mean-longitude($jc)).sin
                 -   0.23 * (2 * moon-mean-longitude($jc)).sin
                 +   0.21 * (2 * node-longitude-linear($jc)).sin
-        ))
+        ) )
 }
 
-#| Δ ε
+#| Δε
 sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
-        Math::Angle.new(:sec(
+        Math::Angle.new( :sec(
                     9.20 * node-longitude-linear($jc).cos
                 +   0.57 * (2 * sun-mean-longitude($jc)).cos
                 +   0.10 * (2 * moon-mean-longitude($jc)).cos
                 +   0.09 * (2 * node-longitude-linear($jc)).cos
-        ))
+        ) )
 }
 
 ###########################################################################
@@ -175,7 +209,9 @@ sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
 
 #| Ω  (more precise) use (instead of node-longitude-linear) for the following
 sub node-longitude( $jc --> Math::Angle ) {
-        deg-cubic( $jc, 125.04452,   -1934.136261, 0.0020708, 1/450000 )
+        Math::Angle.new( :deg( hcubic(
+                $jc, 125.04452,   -1934.136261, 0.0020708, 1/450000
+        ) ) )
 }
 
 # the long list of constants for these (@coefficients_nut1980) is taken from

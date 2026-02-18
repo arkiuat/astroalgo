@@ -105,9 +105,31 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* ch 12, sidereal time (this is what you started with, and got
-  sidetracked by nutation--which this needs--before leaping
-  ahead to the Moon).  Also write tests for these!!
+* ch 12, implement apparent sidereal time, and write tests.
+  (Apparent sidereal time requires adding a term based on the nutation
+  in longitude and Earth's true (not mean) obliquity.)
+
+* there are some duplicated sub names in Astro::Moon and
+  Astro::Nutation, and I expect they will crop up again, so I want to
+  regularize their naming. Make the following name changes, while
+  continuing to note prominently in the comments what Meeus calls
+  these things, both the phrase (which is the basis of the current/old
+  sub names) and the letter used.
+
+  moon-sun-mean-elongation D    ->          moon-sun-angle-mean
+  sun-mean-anomaly M            ->          earth-perihelion-angle-mean
+  moon-mean-anomaly M'          ->          moon-perigee-angle-mean
+  moon-argument-of-latitude F   ->          moon-node-angle-mean
+  moon-mean-longitude           ->          moon-longitude-mean
+  earth-mean-obliquity          ->          earth-obliquity-mean
+  earth-true-obliquity          ->          earth-obliquity-true
+  sun-mean-longitude            ->          sun-longitude-mean
+  moon-mean-longitude           ->          moon-longitude-mean
+  greenwich-mean-sidereal       ->          sidereal-greenwich-mean
+  ut0greenwich-mean-sidereal    ->          sidereal-ut0greenwich-mean
+
+  Note that the object whose angle is measured is listed first, and
+  second is the origin-direction from which the angle is measured.
 
 * ch 21, precession
 
@@ -122,7 +144,7 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * ch 15: rising, transit, and setting
 
 * ch 22: finish implementing the full-accuracy versions in
-  Astro::Obliquity
+  Astro::Nutation
 
 * ch 23: apparent place of a star [[ABERRATION calculations]]
 
@@ -150,7 +172,7 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * add error checks to warn when near the edge of the range-of-accuracy,
   and to fail when well outside of it.  Provide a :force option
   to quiet the warning and turn the failure into a warning.  See
-  Astro::Obliquity::equator-ecliptic-mean-obliquity-cubic for an
+  Astro::Nutation::equator-ecliptic-mean-obliquity-cubic for an
   example of this.
 
 * add an augmented DateTime class that is labeled with an
@@ -215,7 +237,7 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * add jde(), combining jd() into it as a single sub
 
 * change the horner polynomial functions (and their uses in
-  Astro::Moon and possibly Astro::Obliquity) so that instead of
+  Astro::Moon and possibly Astro::Nutation) so that instead of
   taking the coefficients and producing a sub that does the thing,
   they take the coefficients *and* the argument, and just do the
   thing.

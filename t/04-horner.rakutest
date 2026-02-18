@@ -7,10 +7,11 @@ plan 2;
 # neither of these is really testing much anymore since refactoring
 
 # test 1
+todo 'claims hquintic got only 6 args, not 7: investigate later';
 my @coeff = 1, 2, 3, 4, 5, 6;
-my &sub2 = horner-polynomial(@coeff);
-todo 'claims got only 6 args, not 7: investigate later';
-is sub2(2), hquintic(2, |@coeff), 'Horner generic matches quintic';
+is &(horner-polynomial(@coeff))(2),
+   hquintic(2, |@coeff),
+   'Horner generic matches quintic';
 
 # test 2
 is Math::Angle.new( :deg( hcubic(2, 4, 3, 2, 1)) ).rad,
