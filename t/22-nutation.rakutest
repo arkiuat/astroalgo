@@ -3,21 +3,31 @@ use Math::Angle;
 use Astro::Time;
 use Astro::Nutation;
 
+# plan 6; # planning to add more precise versions of Δψ & Δε
 plan 4;
 
-# all 4 tests for 1987-04-10t0h TD, from p 148, ch 22 of Meeus 1998
+# 4 tests for 1987-04-10t0h TD, from p 148, ch 22 of Meeus 1998
 # Δ T at this time was about 55 s, so incidentally this corresponds to
 #                                               UT 1987-04-09t23:59:05
 
 my $jc = jc2k(1987, 4, 10, :!u);        # :!u because no ΔT correction wanted
 
-# test 1 - also implicitly tests earth-obliquity-mean-cubic
-is-approx earth-obliquity-true-cubic( $jc ).deg,
-          1/7200,                       # abs tol 1/2 arcsecond
-          Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
-          'true obliquity - approximate';
+# test 1
+is-approx nutation-in-longitude-linear( $jc ).deg,
+          Math::Angle.new(:sec(-3.788)).deg,
+          1/36000,                      # abs tol 1/10 arcsecond
+          'Δψ linear (nutation in longitude, imprecise)';
 
-# test 2 - also implicitly tests earth-obliquity-mean
+# test 2
+is-approx nutation-in-obliquity-linear( $jc ).deg,
+          Math::Angle.new(:sec( 9.433)).deg,
+          1/7200,                       # abs tol 1/2 arcsecond
+          'Δε linear (nutation in obliquity, imprecise)';
+
+# test 3 - also implicitly tests earth-obliquity-mean
+#       and is also supposed to test nutation-in-obliquity
+#       which isn't implemented yet (we're currently calling
+#       nutation-in-obliquity-linear)
 is-approx earth-obliquity-true( $jc ).deg,
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
           1/7200,                       # abs tol 1/2 arcsecond
@@ -27,17 +37,12 @@ is-approx earth-obliquity-true( $jc ).deg,
 #               full-precision nutation-in-obliquity
           'true obliquity - precise';
 
-# test 3
-is-approx nutation-in-longitude-linear( $jc ).deg,
-          Math::Angle.new(:sec(-3.788)).deg,
-          1/7200,                      # abs tol 1/2 arcsecond
-          'nutation in longitude';
-
-# test 4
-is-approx nutation-in-obliquity-linear( $jc ).deg,
-          Math::Angle.new(:sec( 9.433)).deg,
+# test 4 - also implicitly tests earth-obliquity-mean-cubic and
+#                                nutation-in-obliquity-linear
+is-approx earth-obliquity-true-cubic( $jc ).deg,
           1/7200,                       # abs tol 1/2 arcsecond
-          'nutation in obliquity';
+          Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
+          'true obliquity - approximate';
 
 done-testing;
 

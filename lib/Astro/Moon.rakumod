@@ -6,8 +6,6 @@ use Astro::Time;
 # Coefficients sourced from https://pymeeus.readthedocs.io
 # /en/latest/_modules/pymeeus/Moon.html#Moon.geocentric_ecliptical_pos
 # and checked against the book.
-#
-# TODO mark the purely internal subs as `is export(:test`
 
 #| Lp - mean longitude of the Moon, p 337-8, formula 47.1
 #| referred to mean equinox of date
@@ -95,6 +93,7 @@ sub earth-orbit-eccentricity( Real $jc --> Real ) is export(:test) {
    In Meeus' book this is Table 47.A and can be found at pp 339-340.
 ]
 my constant @LR-PERIODIC-TERMS := [
+#    D   M  Mp   F      sin        cos          <-- coefficients of the
     [0,  0,  1,  0, 6288774, -20905355],
     [2,  0, -1,  0, 1274027,  -3699111],
     [2,  0,  0,  0,  658314,  -2955968],
@@ -162,6 +161,7 @@ my constant @LR-PERIODIC-TERMS := [
    this is Table 47.B and can be found at p 341.
 ]
 my constant @B-PERIODIC-TERMS := [
+#    D   M  Mp   F      sin                     <-- coefficients of the
     [0,  0,  0,  1, 5128122],
     [0,  0,  1,  1,  280602],
     [0,  0,  1, -1,  277693],
