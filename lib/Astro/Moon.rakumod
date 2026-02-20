@@ -253,7 +253,7 @@ sub sun-anomaly-adjust( Real $coeff is rw, Real $cM, Real $E ) {
         }
 }
 
-#| celestial longitude & distance of Moon referred to mean equinox of date,
+#| ecliptical longitude & distance of Moon referred to mean equinox of date,
 #| accuracy of longitude within 10 arcseconds. Returned List is
 #| type-heterogeneous: degrees (Math::Angle) and kilometers (Real)
 #| pp 338-342
@@ -271,6 +271,8 @@ sub moon-long-dist( Math::Angle $Lp,       #= mean longitude, Moon
         for @LR-PERIODIC-TERMS {
                 my %c; %c< D M Mp F sin cos > = @$_;
                 for %c<sin cos> { sun-anomaly-adjust( $_, %c<M>, $E ) }
+                # might want to benchmark a little bit to see if
+                # it makes sense to avoid multiplications by zero
                 with %c<D>*$D + %c<M>*$M + %c<Mp>*$Mp + %c<F>*$F {
                         $lsum += %c<sin> * sin($_);
                         $rsum += %c<cos> * cos($_);
@@ -285,7 +287,7 @@ sub moon-long-dist( Math::Angle $Lp,       #= mean longitude, Moon
 }
 
 
-#| celestial latitude of Moon referred to mean equinox of date,
+#| ecliptical latitude of Moon referred to mean equinox of date,
 #| accuracy within 4 arcseconds. pp 338-342
 sub moon-latitude( Math::Angle $Lp,       #= mean longitude, Moon
                    Math::Angle $D,        #= Moon-Sun sep (mean elongation)
@@ -301,6 +303,8 @@ sub moon-latitude( Math::Angle $Lp,       #= mean longitude, Moon
         for @B-PERIODIC-TERMS {
                 my %c; %c< D M Mp F sin > = @$_;
                 sun-anomaly-adjust( %c<sin>, %c<M>, $E );
+                # might want to benchmark a little bit to see if
+                # it makes sense to avoid multiplications by zero
                 $bsum += %c<sin> * sin(   %c<D> * $D
                                         + %c<M> * $M
                                         + %c<Mp>* $Mp

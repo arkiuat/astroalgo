@@ -105,8 +105,7 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* ch 22: finish implementing the full-accuracy versions in
-  Astro::Nutation
+* ch 22: finish implementing the full-accuracy versions in Astro::Nutation
 
 * ch 12, implement apparent sidereal time, and write tests.
   (Apparent sidereal time requires adding a term based on the nutation

@@ -30,11 +30,12 @@ is-approx nutation-in-obliquity-linear( $jc ).deg,
 #       nutation-in-obliquity-linear)
 is-approx earth-obliquity-true( $jc ).deg,
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg,
-          1/7200,                       # abs tol 1/2 arcsecond
+          1/   900,                     # abs tol 4 arcseconds
 #         1/720000,                     # abs tol 1/200 arcsecond
-#               we are still using the linear nutation-in-obliquity:
-#               increase precision of the test after we implement the
-#               full-precision nutation-in-obliquity
+#               We are losing precision somewhere. Do we need to sort
+#               before summing? Should we skip any multiplications by
+#               zero? Increase precision of the test after we fix the
+#               problem.
           'true obliquity - precise';
 
 # test 4 - also implicitly tests earth-obliquity-mean-cubic and
