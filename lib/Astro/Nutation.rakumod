@@ -593,11 +593,11 @@ sub both-nutations( Real $jc --> List ) is export {
         Math::Angle.new(:sec( [+] (@COS_COEFFS_NUT Z @ARG_COEFFS_NUT).map({
                         hlinear($jc, |@$_[0])
                       * cos(@$_[1] Z* ($D, $M, $Mp, $F, $O))
-        }) / 10000)),
+        }) / 10000)),   #= Δε
         Math::Angle.new(:sec( [+] (@SIN_COEFFS_NUT Z @ARG_COEFFS_NUT).map({
                         hlinear($jc, |@$_[0])
                       * sin(@$_[1] Z* ($D, $M, $Mp, $F, $O))
-        }) / 10000))
+        }) / 10000))    #= Δψ
 }
 
 #  Δε
@@ -614,7 +614,6 @@ sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
                            * cos(@$_[1] Z* ($D, $M, $Mp, $F, $O))
         }
         Math::Angle.new(:sec($cossum / 10000))
-
 }
 
 #  Δψ
