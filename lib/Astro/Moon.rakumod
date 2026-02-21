@@ -9,7 +9,7 @@ use Astro::Time;
 
 #| Lp - mean longitude of the Moon, p 337-8, formula 47.1
 #| referred to mean equinox of date
-sub moon-longitude-mean( Real $jc --> Math::Angle ) is export(:test) {
+sub longitude-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg(  hquartic( $jc,
                              218.3164477,
                           481267.88123421,
@@ -230,7 +230,7 @@ my constant @B-PERIODIC-TERMS := [
 #| $T is in Julian centuries (i.e. (JDE-J2000)/36525 where JDE is
 #| JD datetime in TT)
 sub moon-long-dist-lat( Real $T --> List ) is export {
-        do with [ moon-longitude-mean(     $T ),        # Lp
+        do with [ longitude-mean(          $T ),        # Lp
                   moon-sun-mean(           $T ),        # D  (elongation)
                   earth-perihelion-mean(   $T ),        # M  (sun  anomaly)
                   moon-perigee-mean(       $T ),        # Mp (moon anomaly)

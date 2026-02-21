@@ -164,6 +164,11 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   from-hms() and from-dms(), which are currently subs not available in
   method calls.
 
+* add .sec and .min methods (currently get .sec by calling .deg * 60 * 60)
+  But how to disambiguate arcseconds from "time" seconds here?
+  There probably needs to be better general solution for this
+  disambiguation (and for minutes too) across the entire module.
+
 * limit false precision by returning
     Math::Angle.new(:rad( $result.rad.round($p)))
   where $p is the precision limit stated by Meeus. For example, if Meeus says

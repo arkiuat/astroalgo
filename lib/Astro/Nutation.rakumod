@@ -1,138 +1,77 @@
 unit module Astro::Nutation:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
+
 =begin comment
-Ch 22,  Nutation and the Obliquity of the Earth (Meeus 1998)
-functions for computing Earth's mean obliquity,
-                        nutation in obliquity, and
-                        nutation in (ecliptical) longitude
+Ch 22,  Nutation and Earth's Obliquity (Meeus 1998)
+
+Nutation is the wobbling or nodding of the Earth's axis of rotation.
+It is the tertiary component of Earth's rotation when we break that out
+into three components:
+        1. primary rotation, the day-night cycle (and sidereal parallel)
+        2. precession, around the axis of the ecliptic (~26 kiloyears)
+        3. nutation, with a main cycle of ~18.6 years (like Moon's nodes)
+
+Nutation affects both
+        1. the (ecliptical) longitude coordinate of all objects, and
+        2. Earth's obliquity (the angle of the equator to the ecliptic)
+
+This module contains functions for computing
+        Δψ      nutation in longitude
+        Δε      nutation in obliquity
+        ε0      Earth's mean obliquity (to which Δε is applied)
+
+First we give the most accurate available functions for these, but
+at the end of the module less-accurate versions are given which may
+run faster and/or use less memory. Use the less-accurate versions
+when running into resource constraints and/or if the precision
+requirements are loose enough.
 
 Time is in ET Julian-centuries from epoch J2000.0 throughout, namely
 (JDE - 2451545)/36525, JDE being Julian days in ET (UT1 + ΔT). When
 a formula calls for Julian-millennia (or even myriennia), we use Julian
-centuries as the arg and make the adjustment (/=10 or /=100) internally
-to the function implementing the formula.
-=end comment
+centuries as the argument and make the adjustment (/=10 or /=100)
+internally to the function implementing the formula.
 
-########
-#
-#       ε : Earth's true obliquity
+To compute Δψ and Δε, we implement the 1980 IAU theory of nutation,
+which gives coefficients in units of 100 mas (microarcseconds,
+i.e. 0.0001″, approximately half a nanoradian or 80 picoturns),
+and so presumably yields a similar degree of accuracy. This theory
+gives Δψ (nutation in longitude) as a sum of 106 sines and Δε
+(nutation in obliquity) as a sum of 106 cosines.
 
-#| both of these two stem from an unnumbered formula, bottom of p 147
+Each of these 212 trig-function terms comprises
 
-#| this is the full-precision version
-sub earth-obliquity-true( $jc --> Math::Angle ) is export {
-        earth-obliquity-mean($jc) + nutation-in-obliquity($jc)
-}
+        1. two subcoefficients for a linear polynomial in T (Julian
+           centuries), which polynomial serves as the COEFFICIENT of
+           the trig function, and
+        2. five subcoefficients for a linear expression in five basic
+           astronomical functions of T, which linear expression
+           serves as the ARGUMENT of the trig function.
 
-#| earth-obliquity-true-cubic is less precise: use only when resource-limited
-sub earth-obliquity-true-cubic( $jc --> Math::Angle ) is export {
-        earth-obliquity-mean-cubic($jc) + nutation-in-obliquity-linear($jc)
-}
+Of these 106 sets of subcoefficients, Meeus omits all but the 63 most
+significant sine terms and all but the 38 most significant cosine
+terms by ignoring the terms with coefficient smaller than 300
+mas (1.5 nrad, 200 pturn). Consider omitting these also.
 
-########
-#
-#       ε-sub-0 : Earth's mean obliquity
-#
+The ARGUMENT of each trig-function is a linear combination of D, M,
+Mp, F, & Ω (respectively: mean elongation, Sun's anomaly, Moon's anomaly,
+argument of latitude, & longitude of Moon's northward node). We obtain
+these five quantities from the five functions immediately following this
+long comment, and construct the linear combination using the table with
+five-element rows (the subcoefficents in the ARGUMENT).
 
-#| Meeus gives this constant as :23deg :26min :sec(21.448) both in 22.2
-#| and 22.3 (p 147), but we need uniform units to use the Horner polynom
-#| functions, and all the other coefficients are in arcseconds
-#
-# constant MEAN-OBLIQUITY-BASIS = Math::Angle.new( :sec(84381.448) );
-constant MEAN-OBLIQUITY-BASIS = 84381.448; # raw arcseconds
+The COEFFICIENT of each trigfxn is a linear polynomial (literally,
+as in not quadratic, cubic, etc) in T (Julian centuries of ET from epoch
+J2000.0). Each coefficient-of-the-trigfx is constructed from T using the
+second element as the multiplier of T and the first element as a constant
+term added to that result. The sines (making up Δψ) and the cosines (making
+up Δε) each have their own table for this purpose.
 
-#| earth-obliquity-mean-cubic (22.2, p 147) The IAU's fomula for ε-sub-0
-#| The error reaches 1 arcsecond over 2000 years, and 10 arcseconds
-#| over 4000 years. Prefer earth-obliquity-mean() for better accuracy;
-#| use this one only if resource-limited.
-sub earth-obliquity-mean-cubic( $jc, :$force = False
---> Math::Angle ) is export {
-        if $jc.abs > 40 {               # inaccuracy > 10 arcsec
-                fail 'use earth-obliquity-mean instead'unless $force;
-                warn 'earth-obliquity-mean-cubic will be very imprecise'
-        }
-        elsif $jc.abs > 20 {            # inaccuracy > 1 arcsec
-                warn 'earth-obliquity-mean-cubic too imprecise'unless $force;
-        }
-        Math::Angle.new( :sec( hcubic($jc,
-                                      MEAN-OBLIQUITY-BASIS,
-                                     -46.8150,
-                                      0.00059,
-                                      0.001813
-        ) ) )
-}
-
-#| Lasker's mean-obliquity formula (22.3 in Meeus) is a polynomial of degree 10
-#| and gives full precision of 
-sub earth-obliquity-mean( $jc, :$force = False
---> Math::Angle ) is export {
-        if $jc.abs > 100 {           #= inaccuracy > 2 arcsec
-                fail 'earth-obliquity-mean will be meaningless' unless $force;
-                warn 'earth-obliquity-mean will be inaccurate'
-        }
-        my $jmyr = $jc / 100;  #= arg to Lasker's is myriannums, not centuries
-        Math::Angle.new( :sec( h10polynom($jmyr,
-                                          MEAN-OBLIQUITY-BASIS,
-                                         -4890.93,
-                                         -1.55,
-                                       1999.25,
-                                        -51.38,
-                                       -249.67,
-                                        -39.05,
-                                          7.12,
-                                         27.87,
-                                          5.79,
-                                          2.45
-        ) ) )
-}
-
-########################################################
-#
-#       Δψ  nutation in longitude
-#       Δε  nutation in obliquity
-#
-
-=begin comment
-
-First version:  1980 IAU Theory of Nutation
-
-First we implement the precise nutation according to the 1980 IAU
-theory, which gives coefficients in units of 100 microarcseconds
-(0.0001", which I think is half a nanoradian?  80 picoturns?), so
-presumably the results are to some degree of accuracy where this
-would not represent false precision.
-
-Δψ (nutation in longitude) is a sum of 106 sines of which Meeus
-omits all but the 63 most significant.
-
-Δε (nutation in obliquity) is a sum of 106 cosines of which Meeus
-omits all but the 38 most significant.
-
-The terms Meeus omits are those with coefficient smaller than 300
-microarcseconds (1.5 nrad? 200 picoturns?). So if you run into
-performance issues, try omitting these also.
-
-The *argument* of each trigfxn is a linear combination of D, M,
-Mp, F, & Ω. We obtain these five quantities from the five functions
-immediately following this long comment, and construct the linear
-combination using the first five coefficients (indices 0 through
-4) from each row of the table that follow the five subs. (Note:
-these first five elements in each rows are coefficients of the
-components of the argument to the trigfxn, not coefficients of the
-trigfxns themselves.)
-
-The *coefficient* of each trigfxn is a linear polynomial (literally,
-as in not quadratic, cubic, etc) in T (Julian centuries of TD from
-J2000.0). For the sines (making up Δψ), each coefficient-of-the-trigfx
-is constructed from T using the item at index 6 as the multiplier
-of T and the item at index 5 as a constant term added to that
-result; for the cosines (making up Δε), the same but indices 8 & 7
-respectively. In our implementation we construct the coefficient of
+In this implementation we construct the coefficient of
 the trigfxn as:
-  hlinear($T, |@coeff[5..6])
-  hlinear($T, |@coeff[7..8])
-where @coeff is a single row of the table.
+  hlinear( $jc, |@$_ )
+where @$_ is a single row of the table.
 
 =end comment
 
@@ -582,6 +521,19 @@ my constant @COS_COEFFS_NUT = [
         [      0,  0   ],
 ];
 
+=begin comment
+First calculate the array of all the arguments of the trigfxns:
+
+my @arg   = @ARG_COEFFS_NUT.map({ @$_ Z* ($D, $M, $Mp, $F, $O) })
+
+Then calculate the array of all the coefficients of the trigfxns:
+
+my @coeff = @SIN_COEFFS_NUT.map({ hlinear( $jc, |@$_ ) });
+
+see nutation-in-longitude below for start
+=end comment
+
+
 sub both-nutations( Real $jc --> List ) is export {
         my $D  = moon-sun-mean( $jc ),            # D, elongation
         my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
@@ -624,14 +576,62 @@ sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
         my $F  = moon-node-mean( $jc ),           # F, arg of latitude
         my $O  = node-longitude( $jc );           # O, longitude of node
         my $sinsum = 0;
-        for @SIN_COEFFS_NUT Z @ARG_COEFFS_NUT {
+        my @arg   = @ARG_COEFFS_NUT.map({ @$_ Z* ($D, $M, $Mp, $F, $O) });
+        my @coeff = @SIN_COEFFS_NUT.map({ hlinear( $jc, |@$_ ) });
+        for @coeff Z @arg {
                 next unless [+] @$_[0];
-                $sinsum +=   hlinear($jc, |@$_[0])
-                           * sin(@$_[1] Z* ($D, $M, $Mp, $F, $O))
+                $sinsum +=   @$_[0] * sin( @$_[1] )
         }
         Math::Angle.new(:sec($sinsum / 10000))
 }
 
+########
+#   Earth's obliquity is the angle made by the equator to the ecliptic.
+#   First we obtain the angle of the mean equator, ε0, which ignores
+#   nutation. From this we can can obtain ε, the angle of the true equator
+
+#| The "starting value" for ε0, formula 22.2 and 22.3 (p 147)
+#| It serves as the constant term among the coefficients in the polynomial,
+#| and works out to 84381.448 when converted to units compatible with the
+#| other coefficients, which are all given in arcseconds.
+constant MEAN-OBLIQUITY-BASIS := Math::Angle.new(
+        :23deg :26min :sec(21.448)
+).deg * 60 * 60;
+
+#| Lasker's formula for ε0 (22.3, p 147) is a polynomial of degree 10
+#| and is accurate to within 1/100 arcsecond in its domain of of no more
+#| than 100 centuries before or after the epoch.
+sub earth-obliquity-mean( $jc, :$force = False
+--> Math::Angle ) is export {
+        if $jc.abs > 100 {           #= error > 2 arcsec
+                fail 'mean obliquity will be meaningless' unless $force;
+                warn 'mean obliquity error > 2 arcseconds'
+        }
+        my $jmyr = $jc / 100;  #= arg to Lasker's is myriannums, not centuries
+        Math::Angle.new( :sec( h10polynom($jmyr,
+                                          MEAN-OBLIQUITY-BASIS,
+                                         -4890.93,
+                                         -1.55,
+                                       1999.25,
+                                        -51.38,
+                                       -249.67,
+                                        -39.05,
+                                          7.12,
+                                         27.87,
+                                          5.79,
+                                          2.45
+        ) ) )
+}
+
+#| angle of equator to ecliptic, corrected for nutation, p 147
+sub earth-obliquity-true( $jc --> Math::Angle ) is export {
+        earth-obliquity-mean($jc) + nutation-in-obliquity($jc)
+}
+
+
+#### The additional versions of the above functions given below
+#### are less accurate but may be faster and/or use less memory.
+#### Use these if running into resource constraints.
 
 ################################################################################
 #
@@ -663,24 +663,22 @@ Astro::Moon::longitude-mean is
 #| This sub does just that, and calls hlinear (not hcubic, of course) on the
 #| result.
 sub node-longitude-linear( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hlinear( $jc, 125.04452, -1934.136261) ) )
+        Math::Angle.new( :deg( hlinear( $jc, 125.04452,  -1934.136261 ) ) )
 }
 
-#| L : mean longitude of the Sun (p 144 bot); similar to the linear
-#| terms of Astro::Sun::longitude-mean, which is quintic, shown in
-#| comment above.
+#| L : mean longitude of the Sun (p 144 bot); similar to the linear terms
+#|  of the quintic Astro::Sun::longitude-mean, shown in comment above.
 sub sun-longitude-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hlinear( $jc, 280.4665,    36000.7698 ) ) )
+        Math::Angle.new( :deg( hlinear( $jc, 280.4665,   36000.7698    ) ) )
 }
 
-#| L′ : mean longitude of the Moon (p 144 bot); similar to the linear
-#| terms of Astro::Moon::moon-longitude-mean, which is quartic, shown
-#| in comment above.
+#| L′ : mean longitude of the Moon (p 144 bot); similar to the linear terms
+#|  of the quartic Astro::Moon::longitude-mean, shown in comment above.
 sub moon-longitude-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hlinear( $jc, 218.3165,    481267.8813 ) ) )
+        Math::Angle.new( :deg( hlinear( $jc, 218.3165,  481267.8813    ) ) )
 }
 
-#| Δψ
+#| approximate Δψ
 sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
         do with node-longitude-linear($jc) -> $omega {
                 Math::Angle.new( :sec(
@@ -692,7 +690,7 @@ sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
         }
 }
 
-#| Δε
+#| approximate Δε
 sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
         do with node-longitude-linear($jc) -> $omega {
                 Math::Angle.new( :sec(
@@ -703,9 +701,31 @@ sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
                 ) )
         }
 }
+# 
 
-# When full accuracy is not needed (nearest arcsecond suffices), use
-#       nutation-in-longitude-linear($jc)               for Δψ  and
-#       nutation-in-obliquity-linear($jc)               for Δε
+
+#| The IAU's fomula for ε0 (22.2, p 147):
+#| prefer Lasker's formula earth-obliquity-mean() unless resource-constrained.
+sub earth-obliquity-mean-cubic( $jc, :$force = False
+--> Math::Angle ) is export {
+        if $jc.abs > 40 {
+                fail 'use earth-obliquity-mean instead' unless $force;
+                warn 'mean obliquity error > 10 arcseconds'
+        }
+        elsif $jc.abs > 20 {
+                warn 'mean obliquity error > 1 arcsecond' unless $force;
+        }
+        Math::Angle.new( :sec( hcubic($jc,
+                                      MEAN-OBLIQUITY-BASIS,
+                                      -46.8150,
+                                        0.00059,
+                                        0.001813
+        ) ) )
+}
+
+#| approximate angle of equator to ecliptic, corrected for nutation, p 147
+sub earth-obliquity-true-cubic( $jc --> Math::Angle ) is export {
+        earth-obliquity-mean-cubic($jc) + nutation-in-obliquity-linear($jc)
+}
 
 # vi: expandtab shiftwidth=8
