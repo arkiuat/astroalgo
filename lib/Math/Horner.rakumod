@@ -74,6 +74,13 @@ sub norm-deg( Real $deg --> Math::Angle ) is export {
         ))
 }
 
+#| Given a non-normalized number of arcseconds, return normalized angle.
+sub norm-sec( Real $sec --> Math::Angle ) is export {
+        Math::Angle.new(:rad(
+                Math::Angle.new(:sec( $sec )).normalize(:range(POSITIVE))
+        ))
+}
+
 #| I think maybe these two have to go
 
 #| just like norm-deg(hlinear()) except deg-linear() does not normalize
@@ -87,13 +94,6 @@ sub deg-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {
 }
 
 # These next two are not actually used yet, just examples.
-
-#| Given a non-normalized number of seconds, return normalized angle.
-sub norm-sec( Real $sec --> Math::Angle ) is export {
-        Math::Angle.new(:rad(
-                Math::Angle.new(:sec( $sec )).normalize(:range(POSITIVE))
-        ))
-}
 
 #| just like norm-sec(hcubic()) except sec-cubic() does not normalize
 sub sec-cubic( $T, $a, $b, $c, $d --> Math::Angle ) is export {

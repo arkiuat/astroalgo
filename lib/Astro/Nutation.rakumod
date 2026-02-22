@@ -44,10 +44,12 @@ Each of these 212 trig-function terms comprises
 
         1. two subcoefficients for a linear polynomial in T (Julian
            centuries), which polynomial serves as the COEFFICIENT of
-           the trig function, and
+           the trig function: these are in the tables @COS-COEFFS-NUT
+           and @SIN-COEFFS-NUT.
         2. five subcoefficients for a linear expression in five basic
            astronomical functions of T, which linear expression
-           serves as the ARGUMENT of the trig function.
+           serves as the ARGUMENT of the trig function: these are in
+           the table @ARG-COEFFS-NUT.
 
 Of these 106 sets of subcoefficients, Meeus omits all but the 63 most
 significant sine terms and all but the 38 most significant cosine
@@ -68,96 +70,99 @@ second element as the multiplier of T and the first element as a constant
 term added to that result. The sines (making up Δψ) and the cosines (making
 up Δε) each have their own table for this purpose.
 
-In this implementation we construct the coefficient of
-the trigfxn as:
+In this implementation we construct the coefficient of the trigfxn as
   hlinear( $jc, |@$_ )
-where @$_ is a single row of the table.
+where @$_ is a single row of the table, and we construct the argument of the
+trigfxn as
+  @$_ Z* ($D, $M, $Mp, $F, $O)
 
 =end comment
 
-#| Where similarities obtain between the functions here and
-#| similarly named ones in Astro::Moon, the content of the
-#| Astro::Moon one (which is usually more detailed) is copied in
-#| a comment below for comparison.
+#######
+# The five astronomical functions entering into argument of the 212 terms
+#
+#    moon-sun-mean, the mean elongation (between Sun and Moon)
+#    earth-perihelion-mean, Sun's mean anomaly
+#    moon-perigee-mean, Moon's mean anomaly
+#    moon-node-mean, Moon's argument of latitude
+#    node-longitude, longitude of Moon's northward node
+#
+# Many of these are (usually lower-precision) near-duplicates of similar
+# functions defined in Astro::Moon, the content of which in
+# shown in the comment for each.
+
+=begin comment
+Note that for all five of these,
+        we need to return the number of decimal degrees,
+and *not* a Math::Angle object
+=end comment
 
 #| D : mean elongation (p 144, Moon-Sun angle); similar to cubic terms of
 #| Astro::Moon::moon-sun-mean, which is quartic, shown here:
 # norm-deg(hquartic(
 #               $jc, 297.8501921, 445267.1114034, -0.0018819, 1/545868,
 # -1/113065000))
-sub moon-sun-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hcubic(
+sub moon-sun-mean( Real $jc --> Real ) is export(:test) {
+        norm-deg( hcubic(
                 $jc, 297.85036,   445267.111480,  -0.0019142, 1/189474
-        ) ) )
+        ) ).deg
 }
 
 #| M : Sun's mean anomaly (p 144, Earth-perihelion angle); similar to
 #| Astro::Moon::earth-perihelion-mean, shown here:
 # norm-deg(hcubic(
 #               $jc, 357.5291092, 35999.0502909, -0.0001536, 1/24490000) )
-sub earth-perihelion-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hcubic(
+sub earth-perihelion-mean( Real $jc --> Real ) is export(:test) {
+        norm-deg( hcubic(
                 $jc, 357.52772,   35999.050340,  -0.0001603, 1/300000
-        ) ) )
+        ) ).deg
 }
 
 #| M′ : Moon's mean anomaly (p 144, Moon-perigee angle); similar to cubic
-#| terms of Astro::Moon::moon-perigee-mean, which is quartic, shown here:
+#| terms of the quartic Astro::Moon::moon-perigee-mean, shown here:
 # norm-deg(hquartic(
 #               $jc, 134.9633694, 477198.8675055, 0.0087414, 1/69699,
 # -1/14712000))
-sub moon-perigee-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hcubic(
+sub moon-perigee-mean( Real $jc --> Real ) is export(:test) {
+        norm-deg( hcubic(
                 $jc, 134.96298,   477198.867398,  0.0086972, 1/56250
-        ) ) )
+        ) ).deg
 }
 
 #| F : argument of latitude (p 144, Moon-node angle); similar to cubic terms
-#| of Astro::Moon::moon-node-mean, which is quartic, shown here:
+#| of the quartic Astro::Moon::moon-node-mean, shown here:
 # norm-deg(hquartic(
 #               $jc, 93.2720950, 483202.0175233, -0.0036539, -1/3256000,
 # 1/863310000))
-sub moon-node-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hcubic(
+sub moon-node-mean( Real $jc --> Real) is export(:test) {
+        norm-deg( hcubic(
                 $jc, 93.27191,   483202.017538,  -0.0036825,  1/327270
-        ) ) )
+        ) ).deg
 }
 
 #| Ω : longitude of Moon's ascending node per mean equinox, p 144
 #| should this be renamed node-longitude-mean?
-sub node-longitude( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hcubic(
+sub node-longitude( Real $jc --> Real) is export(:test) {
+        norm-deg( hcubic(
                 $jc, 125.04452,   -1934.136261, 0.0020708, 1/450000
-        ) ) )
+        ) ).deg
 }
 
-# the long list of constants for these (@coeffs_nut1980) is taken from
-# https://astrogreg.com/snippets/nutation1980/nutation1980.html
 
 =begin comment
+The following tables are taken from
+ https://astrogreg.com/snippets/nutation1980/nutation1980.html
 Here the coefficients are presented in the same order as in the
 "Explanatory Supplement to the Astronomical Almanac 1992", which
 is the same order used in NASA's SPICE library, and IAU's SOFA.
-
-There are nine coefficients in each row, and these are (by index):
-0 - 4 multipliers for D, M, M', F, and Ω  respectively
-5 - 6 coefficients of the sine of the argument (Δψ)
-7 - 8 coefficients of the cosine of the argument (Δε)
-
-as explained above. The functions for the five quantities (mean
-elongation, mean anomaly of Sun and Moon, argument of latitude,
-and longitude of node) are defined above, immediately after that
-explanation.
 
 To compute with these, they should be sorted from least significant to
 most significant, then accumulated in that order to prevent floating
 point rounding.
 
-NOTE that pymeeus splits these into three different tables, one of
-coefficients for the arguments, a second of coefficients of the sines,
-and a third for coefficients of the cosines. I think that makes more
-sense, maybe? On the other hands it decouples things which perhaps
-ought to remain attached to one another.
+NOTE that pymeeus (like Meeus) splits these into three different tables,
+one of coefficients for the arguments, a second of coefficients of the sines,
+and a third for coefficients of the cosines. I've followed that model.
 =end comment
 
 #| Table 3.222.1 (presumably of ESAA 1992: Table 22.A, pp 144-5,
@@ -172,27 +177,10 @@ ought to remain attached to one another.
 #| but one might experiment with those possibilities later. If
 #| either of those works, however, either one would obviate the
 #| concern about float rounding.)
-#|
-#| The coefficent of each trigfxn is a linear polynomial of T,
-#| that is, hlinear($T, |@coeff[5..6]) for the sines, and the
-#| same but with indicies 7..8 for the cosines. The coefficients
-#| are given in units of 100 microarcseconds (0.0001").
-#|
-#         coeffs IN arg of sin/cos        coeffs OF sin/cos
-# multi-                                  sin           cos
-# plier    D    M    Mp   F    Ω        1     T        1   T    # 1 = constant
-#
-# index    0    1    2    3    4        5     6        7   8
-=begin comment
-I'm reorganizing this into three tables.
-=end comment
 
-#         coeffs IN arg of sin/cos
-# multi-
-# plier    D    M    Mp   F    Ω
-#
-# index    0    1    2    3    4
-my constant @ARG_COEFFS_NUT = [
+#    for coeffs in the argument to sin/cos
+my constant @ARG-COEFFS-NUT = [
+#          D    M    Mp   F    Ω      <-- the subterm of each coefficient
         [  0,   0,   0,   0,   1  ],
         [  0,   0,   0,   0,   2  ],
         [ -2,   0,   2,   0,   1  ],
@@ -301,8 +289,9 @@ my constant @ARG_COEFFS_NUT = [
         [  0,   1,   0,   1,   0  ],
 ];
 
+#         for coeffs OF sin
 #       constant     coeff-of-T
-my constant @SIN_COEFFS_NUT = [
+my constant @SIN-COEFFS-NUT = [
         [  -171996, -174.2  ],
         [     2062,    0.2  ],
         [       46,    0    ],
@@ -411,8 +400,9 @@ my constant @SIN_COEFFS_NUT = [
         [        1,    0    ],
 ];
 
+#         for coeffs OF cos
 #       constant     coeff-of-T
-my constant @COS_COEFFS_NUT = [
+my constant @COS-COEFFS-NUT = [
         [  92025,  8.9 ],
         [   -895,  0.5 ],
         [    -24,  0   ],
@@ -521,52 +511,37 @@ my constant @COS_COEFFS_NUT = [
         [      0,  0   ],
 ];
 
-=begin comment
-First calculate the array of all the arguments of the trigfxns:
-
-my @arg   = @ARG_COEFFS_NUT.map({ @$_ Z* ($D, $M, $Mp, $F, $O) })
-
-Then calculate the array of all the coefficients of the trigfxns:
-
-my @coeff = @SIN_COEFFS_NUT.map({ hlinear( $jc, |@$_ ) });
-
-see nutation-in-longitude below for start
-=end comment
-
-
-sub both-nutations( Real $jc --> List ) is export {
-        my $D  = moon-sun-mean( $jc ),            # D, elongation
-        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
-        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
-        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
-        my $O  = node-longitude( $jc );           # O, longitude of node
-      # these will both need to be wrapped in whatever $cossum
-      # and $sinsum are wrapped in below
-        Math::Angle.new(:sec( [+] (@COS_COEFFS_NUT Z @ARG_COEFFS_NUT).map({
-                        hlinear($jc, |@$_[0])
-                      * cos(@$_[1] Z* ($D, $M, $Mp, $F, $O))
-        }) / 10000)),   #= Δε
-        Math::Angle.new(:sec( [+] (@SIN_COEFFS_NUT Z @ARG_COEFFS_NUT).map({
-                        hlinear($jc, |@$_[0])
-                      * sin(@$_[1] Z* ($D, $M, $Mp, $F, $O))
-        }) / 10000))    #= Δψ
-}
-
-#  Δε
-sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
-        my $D  = moon-sun-mean( $jc ),            # D, elongation
-        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
-        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
-        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
-        my $O  = node-longitude( $jc );           # O, longitude of node
-        my $cossum = 0;
-        for @COS_COEFFS_NUT Z @ARG_COEFFS_NUT {
-                next unless [+] @$_[0];
-                $cossum +=   hlinear($jc, |@$_[0])
-                           * cos(@$_[1] Z* ($D, $M, $Mp, $F, $O))
+sub nutation( Real $jc,
+              Real $D,          # D, elongation
+              Real $M,          # M, Sun's anomaly
+              Real $Mp,         # Mp, Moon's anomaly
+              Real $F,          # F, arg of latitude
+              Real $O,          # O, longitude of node
+              Bool :$long,      # True = Δψ, False = Δε
+--> Math::Angle ) {
+        my @outer-subcoeffs = ( $long ?? @SIN-COEFFS-NUT !! @COS-COEFFS-NUT );
+        my &trigfxn = ( $long ?? &sin !! &cos );
+        if $long {
+                @outer-subcoeffs = @SIN-COEFFS-NUT;
+                &trigfxn = &sin;
         }
-        Math::Angle.new(:sec($cossum / 10000))
+        else {
+                @outer-subcoeffs = @COS-COEFFS-NUT;
+                &trigfxn = &cos;
+        }
+        my $sum = 0;
+        for ( @outer-subcoeffs Z @ARG-COEFFS-NUT ) {
+                next unless [+] @$_[0];
+                $sum += ( hlinear($jc, |@$_[0])
+                          *
+                          &trigfxn(
+                                  [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
+                          )
+                )
+        }
+        norm-sec( $sum / 10000 )
 }
+
 
 #  Δψ
 sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
@@ -576,13 +551,54 @@ sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
         my $F  = moon-node-mean( $jc ),           # F, arg of latitude
         my $O  = node-longitude( $jc );           # O, longitude of node
         my $sinsum = 0;
-        my @arg   = @ARG_COEFFS_NUT.map({ @$_ Z* ($D, $M, $Mp, $F, $O) });
-        my @coeff = @SIN_COEFFS_NUT.map({ hlinear( $jc, |@$_ ) });
-        for @coeff Z @arg {
+        nutation( $jc, $D, $M, $Mp, $F, $O, :long)
+}
+
+#  Δε           THIS ONE IS PASSING TESTS NOW!!!!
+sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
+        my $D  = moon-sun-mean( $jc ),            # D, elongation
+        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
+        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
+        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
+        my $O  = node-longitude( $jc );           # O, longitude of node
+        my $cossum = 0;
+        for ( @COS-COEFFS-NUT Z @ARG-COEFFS-NUT ) {
                 next unless [+] @$_[0];
-                $sinsum +=   @$_[0] * sin( @$_[1] )
+                $cossum += (
+                        hlinear( $jc, |@$_[0] ) * cos(
+                                [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
+                        )
+                )
         }
-        Math::Angle.new(:sec($sinsum / 10000))
+        norm-sec( $cossum / 10000 )
+}
+
+#  Δψ & Δε
+sub both-nutations( Real $jc --> List ) is export {
+        my $D  = moon-sun-mean( $jc ),            # D, elongation
+        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
+        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
+        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
+        my $O  = node-longitude( $jc );           # O, longitude of node
+        my ($sinsum, $cossum) = 0, 0;
+        for ( @SIN-COEFFS-NUT Z @ARG-COEFFS-NUT ) {
+                next unless [+] @$_[0];
+                repl;
+                $sinsum += (
+                        hlinear( $jc, |@$_[0] ) * sin(
+                                [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
+                        )
+                )
+        }
+        for ( @COS-COEFFS-NUT Z @ARG-COEFFS-NUT ) {
+                next unless [+] @$_[0];
+                $cossum += (
+                        hlinear( $jc, |@$_[0] ) * cos(
+                                [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
+                        )
+                )
+        }
+        norm-sec( $sinsum / 10000 ), norm-sec( $cossum / 10000 )
 }
 
 ########

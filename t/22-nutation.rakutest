@@ -1,10 +1,9 @@
 use Test;
 use Math::Angle;
 use Astro::Time;
-use Astro::Nutation;
+use Astro::Nutation :ALL;
 
-#plan 8;
-plan 10;
+plan 14;
 
 # all tests are from Example 22.a, p 148, ch 22 of Meeus 1998
 # for 1987-04-10t0h TD
@@ -14,62 +13,65 @@ plan 10;
 
 my $jc = jc2k(1987, 4, 10, :!u);        # :!u because no ΔT correction wanted
 
-my $dpsi = Math::Angle.new(:sec(-3.788)).sec;
-my $deps = Math::Angle.new(:sec( 9.433)).sec;
-my @alt = both-nutations( $jc ).map(*.sec);
+# test 1
+is-approx $jc, -0.127296372348, 1e-12, 'Julian century in ET';
 
-# test 1 or 2         (pick just one of these two)
-is-approx nutation-in-obliquity( $jc ).sec,
-          $deps,
-          1/2,                       # abs tol 1/2 arcsecond
-          'Δε (nutation in obliquity)';
-is-approx @alt[0], $deps, 1/2, 'Δε (nutation in obliquity, alt)';
+# tests 2-6
+is-approx moon-sun-mean($jc),        136.9623, 0.0001, 'mean elongation';
+is-approx earth-perihelion-mean($jc), 94.9792, 0.0001, "Sun's mean anomaly";
+is-approx moon-perigee-mean($jc),    229.2784, 0.0001, "Moon's mean anomaly";
+is-approx moon-node-mean($jc),       143.4079, 0.0001, 'argument of latitude';
+is-approx node-longitude($jc),        11.2531, 0.0001, 'longitude of node';
 
-# test 1 or 2         (pick just one of these two)
-is-approx nutation-in-longitude( $jc ).sec,
-          $dpsi,
+# test 7
+is-approx nutation-in-longitude( $jc ).deg * 60 * 60,
+          Math::Angle.new(:sec(-3.788)).deg * 60 * 60,
           1/10,                      # abs tol 1/10 arcsecond
           'Δψ (nutation in longitude)';
-is-approx @alt[1], $dpsi, 1/10, 'Δψ (nutation in longitude, alt)';
 
-# test 3
-is-approx earth-obliquity-mean( $jc ).sec,
-          Math::Angle.new(:23deg :26min :sec( 27.407)).sec,
+# test 8
+is-approx nutation-in-obliquity( $jc ).deg * 60 * 60,
+          Math::Angle.new(:sec( 9.433)).deg * 60 * 60,
+          1/2,                       # abs tol 1/2 arcsecond
+          'Δε (nutation in obliquity)';
+
+# test 9
+is-approx earth-obliquity-mean( $jc ).deg * 60 * 60,
+          Math::Angle.new(:23deg :26min :sec( 27.407)).deg * 60 * 60,
           1/100,                      # abs tol 1/100 arcsecond
           "mean obliquity, Lasker's formula";
 
-# test 4         (pick just one of these two)
-is-approx earth-obliquity-true( $jc ).sec,
-          Math::Angle.new(:23deg :26min :sec( 36.850)).sec,
+# test 10
+is-approx earth-obliquity-true( $jc ).deg * 60 * 60,
+          Math::Angle.new(:23deg :26min :sec( 36.850)).deg * 60 * 60,
           1/200,                     # abs tol 1/200 arcsecond
           'true obliquity';
 
-# test 5 or 6
-is-approx nutation-in-obliquity-linear( $jc ).sec,
-          Math::Angle.new(:sec( 9.433)).sec,
-          1/2,                       # abs tol 1/2 arcsecond
-          'Δε linear (nutation in obliquity, approximate)';
-
-# test 5 or 6
-is-approx nutation-in-longitude-linear( $jc ).sec,
-          Math::Angle.new(:sec(-3.788)).sec,
+# test 11
+is-approx nutation-in-longitude-linear( $jc ).deg * 60 * 60,
+          Math::Angle.new(:sec(-3.788)).deg * 60 * 60,
           1/10,                      # abs tol 1/10 arcsecond
           'Δψ linear (nutation in longitude, approximate)';
 
-# test 7
-is-approx earth-obliquity-mean-cubic( $jc ).sec,
-          Math::Angle.new(:23deg :26min :sec( 27.407)).sec,
+# test 12
+is-approx nutation-in-obliquity-linear( $jc ).deg * 60 * 60,
+          Math::Angle.new(:sec( 9.433)).deg * 60 * 60,
+          1/2,                       # abs tol 1/2 arcsecond
+          'Δε linear (nutation in obliquity, approximate)';
+
+# test 13
+is-approx earth-obliquity-mean-cubic( $jc ).deg * 60 * 60,
+          Math::Angle.new(:23deg :26min :sec( 27.407)).deg * 60 * 60,
           1/2,                       # abs tol 1/2 arcsecond
           'mean obliquity, approximate';
 
-# test 8
-# also implicitly tests earth-obliquity-mean-cubic and
-#                                nutation-in-obliquity-linear
-is-approx earth-obliquity-true-cubic( $jc ).sec,
-          Math::Angle.new(:23deg :26min :sec( 36.850)).sec,
+# test 14
+# implicitly tests earth-obliquity-mean-cubic and nutation-in-obliquity-linear
+is-approx earth-obliquity-true-cubic( $jc ).deg * 60 * 60,
+          Math::Angle.new(:23deg :26min :sec( 36.850)).deg * 60 * 60,
           1/2,                       # abs tol 1/2 arcsecond
           'true obliquity, approximate';
 
-done-testing;
+done-testing;  # optional if `plan` is used
 
 # vi: expandtab shiftwidth=8
