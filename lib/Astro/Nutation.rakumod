@@ -81,71 +81,68 @@ trigfxn as
 #######
 # The five astronomical functions entering into argument of the 212 terms
 #
-#    moon-sun-mean, the mean elongation (between Sun and Moon)
-#    earth-perihelion-mean, Sun's mean anomaly
-#    moon-perigee-mean, Moon's mean anomaly
-#    moon-node-mean, Moon's argument of latitude
+#    moon-from-sun-mean, the mean elongation (between Sun and Moon)
+#    earth-from-perihelion-mean, Sun's mean anomaly
+#    moon-from-perigee-mean, Moon's mean anomaly
+#    moon-from-node-mean, Moon's argument of latitude
 #    node-longitude, longitude of Moon's northward node
 #
 # Many of these are (usually lower-precision) near-duplicates of similar
 # functions defined in Astro::Moon, the content of which in
 # shown in the comment for each.
 
-=begin comment
-Note that for all five of these,
-        we need to return the number of decimal degrees,
-and *not* a Math::Angle object
-=end comment
 
 #| D : mean elongation (p 144, Moon-Sun angle); similar to cubic terms of
-#| Astro::Moon::moon-sun-mean, which is quartic, shown here:
+#| Astro::Moon::moon-from-sun-mean, which is quartic, shown here:
 # norm-deg(hquartic(
 #               $jc, 297.8501921, 445267.1114034, -0.0018819, 1/545868,
 # -1/113065000))
-sub moon-sun-mean( Real $jc --> Real ) is export(:test) {
+sub moon-from-sun-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic(
                 $jc, 297.85036,   445267.111480,  -0.0019142, 1/189474
-        ) ).deg
+        ) )
 }
 
-#| M : Sun's mean anomaly (p 144, Earth-perihelion angle); similar to
-#| Astro::Moon::earth-perihelion-mean, shown here:
+#| M : Sun's mean anomaly (p 144, Earth-perihelion angle)
+#| similar to Astro::Moon::earth-from-perihelion-mean, shown here:
 # norm-deg(hcubic(
 #               $jc, 357.5291092, 35999.0502909, -0.0001536, 1/24490000) )
-sub earth-perihelion-mean( Real $jc --> Real ) is export(:test) {
+sub earth-from-perihelion-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic(
                 $jc, 357.52772,   35999.050340,  -0.0001603, 1/300000
-        ) ).deg
+        ) )
 }
 
-#| M′ : Moon's mean anomaly (p 144, Moon-perigee angle); similar to cubic
-#| terms of the quartic Astro::Moon::moon-perigee-mean, shown here:
+#| M′ : Moon's mean anomaly (p 144, Moon-perigee angle)
+#| similar to cubic terms of the quartic Astro::Moon::moon-from-perigee-mean,
+#| shown here:
 # norm-deg(hquartic(
 #               $jc, 134.9633694, 477198.8675055, 0.0087414, 1/69699,
 # -1/14712000))
-sub moon-perigee-mean( Real $jc --> Real ) is export(:test) {
+sub moon-from-perigee-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic(
                 $jc, 134.96298,   477198.867398,  0.0086972, 1/56250
-        ) ).deg
+        ) )
 }
 
-#| F : argument of latitude (p 144, Moon-node angle); similar to cubic terms
-#| of the quartic Astro::Moon::moon-node-mean, shown here:
+#| F : argument of latitude (p 144, Moon-node angle)
+#| similar to cubic terms of the quartic Astro::Moon::moon-from-node-mean,
+#| shown here:
 # norm-deg(hquartic(
 #               $jc, 93.2720950, 483202.0175233, -0.0036539, -1/3256000,
 # 1/863310000))
-sub moon-node-mean( Real $jc --> Real) is export(:test) {
+sub moon-from-node-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic(
                 $jc, 93.27191,   483202.017538,  -0.0036825,  1/327270
-        ) ).deg
+        ) )
 }
 
 #| Ω : longitude of Moon's ascending node per mean equinox, p 144
 #| should this be renamed node-longitude-mean?
-sub node-longitude( Real $jc --> Real) is export(:test) {
+sub node-longitude( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic(
                 $jc, 125.04452,   -1934.136261, 0.0020708, 1/450000
-        ) ).deg
+        ) )
 }
 
 
@@ -511,94 +508,57 @@ my constant @COS-COEFFS-NUT = [
         [      0,  0   ],
 ];
 
-sub nutation( Real $jc,
-              Real $D,          # D, elongation
-              Real $M,          # M, Sun's anomaly
-              Real $Mp,         # Mp, Moon's anomaly
-              Real $F,          # F, arg of latitude
-              Real $O,          # O, longitude of node
-              Bool :$long,      # True = Δψ, False = Δε
+#| all expected as Reals in degrees of angle, not Math::Angle objects
+sub nutation-factors( Real $jc --> List ) is export(:test) {
+        moon-from-sun-mean( $jc ).deg,            # D, elongation
+        earth-from-perihelion-mean( $jc ).deg,    # M, Sun's anomaly
+        moon-from-perigee-mean( $jc ).deg,        # Mp, Moon's anomaly
+        moon-from-node-mean( $jc ).deg,           # F, arg of latitude
+        node-longitude( $jc ).deg                 # O, longitude of node
+}
+
+sub factors-check(@angles --> Bool) {
+        so @angles > 4 and @angles.all.defined and @angles.all ~~ Real
+}
+
+#| Δε is still passing test when generated this way, but not Δψ
+sub nutation( Real        $jc,
+              @angles? is copy,
+              Bool        :$long,      # True = Δψ, False = Δε
 --> Math::Angle ) {
-        my @outer-subcoeffs = ( $long ?? @SIN-COEFFS-NUT !! @COS-COEFFS-NUT );
-        my &trigfxn = ( $long ?? &sin !! &cos );
-        if $long {
-                @outer-subcoeffs = @SIN-COEFFS-NUT;
-                &trigfxn = &sin;
-        }
-        else {
-                @outer-subcoeffs = @COS-COEFFS-NUT;
-                &trigfxn = &cos;
-        }
+        my &trigfxn =   ( $long ??            &sin !! &cos );
+        my @subcoeffs = ( $long ?? @SIN-COEFFS-NUT !! @COS-COEFFS-NUT );
+        @angles = nutation-factors($jc) unless factors-check(@angles);
         my $sum = 0;
-        for ( @outer-subcoeffs Z @ARG-COEFFS-NUT ) {
+        for ( @subcoeffs Z @ARG-COEFFS-NUT ) {  #= consider sorting?
                 next unless [+] @$_[0];
                 $sum += ( hlinear($jc, |@$_[0])
                           *
-                          &trigfxn(
-                                  [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
-                          )
+                          &trigfxn( [+] (@$_[1]  Z*  @angles))
                 )
         }
         norm-sec( $sum / 10000 )
 }
 
-
 #  Δψ
-sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
-        my $D  = moon-sun-mean( $jc ),            # D, elongation
-        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
-        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
-        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
-        my $O  = node-longitude( $jc );           # O, longitude of node
-        my $sinsum = 0;
-        nutation( $jc, $D, $M, $Mp, $F, $O, :long)
+sub nutation-in-longitude( Real $jc, @angles? is copy
+--> Math::Angle ) is export {
+        @angles = nutation-factors($jc) unless factors-check(@angles);
+        nutation( $jc, @angles, :long)
 }
 
-#  Δε           THIS ONE IS PASSING TESTS NOW!!!!
-sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
-        my $D  = moon-sun-mean( $jc ),            # D, elongation
-        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
-        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
-        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
-        my $O  = node-longitude( $jc );           # O, longitude of node
-        my $cossum = 0;
-        for ( @COS-COEFFS-NUT Z @ARG-COEFFS-NUT ) {
-                next unless [+] @$_[0];
-                $cossum += (
-                        hlinear( $jc, |@$_[0] ) * cos(
-                                [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
-                        )
-                )
-        }
-        norm-sec( $cossum / 10000 )
+#  Δε
+sub nutation-in-obliquity( Real $jc, @angles? is copy
+--> Math::Angle ) is export {
+        @angles = nutation-factors($jc) unless factors-check(@angles);
+        nutation( $jc, @angles, :!long)
 }
 
 #  Δψ & Δε
-sub both-nutations( Real $jc --> List ) is export {
-        my $D  = moon-sun-mean( $jc ),            # D, elongation
-        my $M  = earth-perihelion-mean( $jc ),    # M, Sun's anomaly
-        my $Mp = moon-perigee-mean( $jc ),        # Mp, Moon's anomaly
-        my $F  = moon-node-mean( $jc ),           # F, arg of latitude
-        my $O  = node-longitude( $jc );           # O, longitude of node
-        my ($sinsum, $cossum) = 0, 0;
-        for ( @SIN-COEFFS-NUT Z @ARG-COEFFS-NUT ) {
-                next unless [+] @$_[0];
-                repl;
-                $sinsum += (
-                        hlinear( $jc, |@$_[0] ) * sin(
-                                [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
-                        )
-                )
-        }
-        for ( @COS-COEFFS-NUT Z @ARG-COEFFS-NUT ) {
-                next unless [+] @$_[0];
-                $cossum += (
-                        hlinear( $jc, |@$_[0] ) * cos(
-                                [+] ( @$_[1]  Z*  ($D, $M, $Mp, $F, $O) )
-                        )
-                )
-        }
-        norm-sec( $sinsum / 10000 ), norm-sec( $cossum / 10000 )
+sub nutation-components( Real $jc, @angles? is copy, --> List ) is export {
+        @angles = nutation-factors($jc) unless factors-check(@angles);
+        nutation( $jc, @angles, :long),
+        nutation( $jc, @angles, :!long)
 }
 
 ########

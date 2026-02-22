@@ -21,7 +21,7 @@ sub longitude-mean( Real $jc --> Math::Angle ) is export(:test) {
 
 #| D - mean elongation of the Moon, p 338, formula 47.2
 #| (mean separation angle between Moon and Sun)
-sub moon-sun-mean( Real $jc --> Math::Angle  ) is export(:test) {
+sub moon-from-sun-mean( Real $jc --> Math::Angle  ) is export(:test) {
         norm-deg( hquartic( $jc,
                             297.8501921,
                          445267.1114034,
@@ -34,7 +34,7 @@ sub moon-sun-mean( Real $jc --> Math::Angle  ) is export(:test) {
 #| M - Sun's mean anomaly, p 338, formula 47.3
 #| (heliocentric angle between Earth and its perihelion,
 #| same thing as mean angle between the Sun and its perigee)
-sub earth-perihelion-mean( Real $jc --> Math::Angle ) is export(:test) {
+sub earth-from-perihelion-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hcubic( $jc,
                           357.5291092,
                         35999.0502909,
@@ -45,7 +45,7 @@ sub earth-perihelion-mean( Real $jc --> Math::Angle ) is export(:test) {
 
 # Mp - Moon's mean anomaly, p 338, formula 47.4
 # (mean angle between Moon and perigee)
-sub moon-perigee-mean( Real $jc --> Math::Angle ) is export(:test) {
+sub moon-from-perigee-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hquartic( $jc,
                             134.9633694,
                          477198.8675055,
@@ -57,7 +57,7 @@ sub moon-perigee-mean( Real $jc --> Math::Angle ) is export(:test) {
 
 # F - Moon's argument of latitude, p 338, formula 47.5
 # (mean angle between Moon and node)
-sub moon-node-mean( Real $jc --> Math::Angle ) is export(:test) {
+sub moon-from-node-mean( Real $jc --> Math::Angle ) is export(:test) {
         norm-deg( hquartic( $jc,
                              93.2720950,
                          483202.0175233,
@@ -230,15 +230,15 @@ my constant @B-PERIODIC-TERMS := [
 #| $T is in Julian centuries (i.e. (JDE-J2000)/36525 where JDE is
 #| JD datetime in TT)
 sub moon-long-dist-lat( Real $T --> List ) is export {
-        do with [ longitude-mean(          $T ),        # Lp
-                  moon-sun-mean(           $T ),        # D  (elongation)
-                  earth-perihelion-mean(   $T ),        # M  (sun  anomaly)
-                  moon-perigee-mean(       $T ),        # Mp (moon anomaly)
-                  moon-node-mean(          $T ),        # F  (arg of lat)
-                  perturbation-by-venus(   $T ),
-                  perturbation-by-jupiter( $T ),
-                  lat-perturb-component(   $T ),
-                  earth-orbit-eccentricity($T ),
+        do with [ longitude-mean(            $T ),        # Lp
+                  moon-from-sun-mean(        $T ),        # D  (elongation)
+                  earth-from-perihelion-mean($T ),        # M  (sun  anomaly)
+                  moon-from-perigee-mean(    $T ),        # Mp (moon anomaly)
+                  moon-from-node-mean(       $T ),        # F  (arg of lat)
+                  perturbation-by-venus(     $T ),
+                  perturbation-by-jupiter(   $T ),
+                  lat-perturb-component(     $T ),
+                  earth-orbit-eccentricity(  $T ),
         ] {
                 |moon-long-dist( |@$_ ), moon-latitude( |@$_ )
         }
