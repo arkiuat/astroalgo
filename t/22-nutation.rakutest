@@ -3,7 +3,7 @@ use Math::Angle;
 use Astro::Time;
 use Astro::Nutation :ALL;
 
-plan 14;
+plan 18;
 
 # all tests are from Example 22.a, p 148, ch 22 of Meeus 1998
 # for 1987-04-10t0h TD
@@ -16,6 +16,7 @@ my $jc = jc2k(1987, 4, 10, :!u);        # :!u because this is not UT,
 is-approx $jc, -0.127296372348, 1e-12, 'Julian century in ET';
 
 # tests 2-6
+# These are only used by the IAU1980 and h10 versions (first series)
 my @fact = nutation-factors($jc);
 is-approx @fact[0], 136.9623, 0.0001, 'mean elongation (moon-from-sun)';
 is-approx @fact[1],  94.9792, 0.0001, "Sun's anomaly (earth-from-perihelion)";
@@ -31,41 +32,39 @@ is-approx @fact[4],  11.2531, 0.0001, "longitude of Moon's northward node";
 #####
 ## first series
 
+todo 'need to find and fix bugs in these', 4;
+
 # test 7, Δψ
-is-approx nutation-in-longitude( $jc ).deg * 60 * 60,
 #is-approx nutation-in-longitude( $jc, @fact ).deg * 60 * 60,
+is-approx nutation-in-longitude-iau1980( $jc ).deg * 60 * 60,
           Math::Angle.new(:sec(-3.788)).deg * 60 * 60,
         # unlike in the 2nd series, I'm not sure this shouldn't be
         #         exactly the same tolerance as we're using for Δε
-#         1/400,        # actual expected tolerance? (0.0025)
-#        10/400,        # absolute worst tolerance we'll accept, for now
-       8805/400,        # what the code is passing right now
-          'Δψ (nutation in longitude)';
+          1/400,        # actual expected tolerance? (0.0025)
+#      8206/400,        # what the code is passing as of 2026-02
+          'Δψ (IAU 1980 nutation in longitude)';
 
 # test 8, Δε
-is-approx nutation-in-obliquity( $jc ).deg * 60 * 60,
 #is-approx nutation-in-obliquity( $jc, @fact ).deg * 60 * 60,
+is-approx nutation-in-obliquity-iau1980( $jc ).deg * 60 * 60,
           Math::Angle.new(:sec( 9.433)).deg * 60 * 60,
-#         1/2000,       # actual expected tolerance? (0.0005)
-#        10/2000,       # absolute worst tolerance we'll accept, for now
-        1319/200,       # what the code is passing right now
-          'Δε (nutation in obliquity)';
+          1/2000,       # actual expected tolerance? (0.0005)
+#     14171/2000,       # what the code is passing as of 2026-02
+          'Δε (IAU 1980 nutation in obliquity)';
 
-# test 9
-is-approx earth-obliquity-mean( $jc ).deg * 60 * 60,
+# test 9, ε0
+is-approx earth-obliquity-mean-h10( $jc ).deg * 60 * 60,
           Math::Angle.new(:23deg :26min :sec( 27.407)).deg * 60 * 60,
-        #  1/100,
-        # 10/100,       # absolute worst tolerance we'll accept, for now
-          27/100,       # what the code is passing right now
+           1/100,
+#         27/100,       # what the code is passing as of 2026-02
           "mean obliquity, Lasker's formula";
 
-# test 10
-is-approx earth-obliquity-true( $jc ).deg * 60 * 60,
+# test 10, ε
+is-approx earth-obliquity-true-h10iau( $jc ).deg * 60 * 60,
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg * 60 * 60,
-        #   1/200,
-        #  10/200,      # absolute worst tolerance we'll accept, for now
-         1280/200,      # what the code is passing right now
-          'true obliquity';
+            1/200,
+#        1366/200,      # what the code is passing as of 2026-02
+          "true obliquity, Lasker's / IAU 1980";
 
 #####
 ## second series
@@ -79,8 +78,8 @@ is-approx nutation-in-longitude-linear( $jc ).deg * 60 * 60,
 # test 12
 is-approx nutation-in-obliquity-linear( $jc ).deg * 60 * 60,
           Math::Angle.new(:sec( 9.433)).deg * 60 * 60,
-        # 1/10,
-          3/10,        # what the code is passing right now
+#         1/10,
+          3/10,        # what the code is passing as of 2026-02
           'Δε linear (nutation in obliquity, approximate)';
 
 # test 13
@@ -96,6 +95,36 @@ is-approx earth-obliquity-true-cubic( $jc ).deg * 60 * 60,
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg * 60 * 60,
           1/2,
           'true obliquity, approximate';
+
+#####
+## third series -- these are the ones we're actually using
+
+# test 15, Δψ
+is-approx nutation-in-longitude( $jc ).deg * 60 * 60,
+#is-approx nutation-in-longitude( $jc, @fact ).deg * 60 * 60,
+          Math::Angle.new(:sec(-3.788)).deg * 60 * 60,
+          1/2,
+          'Δψ (nutation in longitude)';
+
+# test 16, Δε
+is-approx nutation-in-obliquity( $jc ).deg * 60 * 60,
+#is-approx nutation-in-obliquity( $jc, @fact ).deg * 60 * 60,
+          Math::Angle.new(:sec( 9.433)).deg * 60 * 60,
+#         1/10,
+          3/10,        # what the code is passing as of 2026-02
+          'Δε (nutation in obliquity)';
+
+# test 17, ε0
+is-approx earth-obliquity-mean( $jc ).deg * 60 * 60,
+          Math::Angle.new(:23deg :26min :sec( 27.407)).deg * 60 * 60,
+          1/2,
+          "mean obliquity";
+
+# test 18, ε
+is-approx earth-obliquity-true( $jc ).deg * 60 * 60,
+          Math::Angle.new(:23deg :26min :sec( 36.850)).deg * 60 * 60,
+          1/2,
+          'true obliquity';
 
 done-testing;  # optional if `plan` is used
 
