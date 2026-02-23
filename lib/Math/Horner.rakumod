@@ -16,8 +16,8 @@ use Math::Angle;
 #| generic version to handle higher-degree polynomials than quintics
 sub horner-polynomial( @coeff --> Sub ) is export {
         sub ($x) {
-                my $accum = @coeff.pop;
-                for @coeff.reverse {
+                my $accum = @coeff[0];
+                for @coeff[1..*].reverse {
                         $accum *= $x;
                         $accum += $_;
                 }
