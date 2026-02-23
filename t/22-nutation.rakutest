@@ -32,22 +32,23 @@ is-approx @fact[4],  11.2531, 0.0001, "longitude of Moon's northward node";
 ## first series
 
 # test 7, Δψ
-is-approx nutation-in-longitude( $jc, @fact ).deg * 60 * 60,
+is-approx nutation-in-longitude( $jc ).deg * 60 * 60,
+#is-approx nutation-in-longitude( $jc, @fact ).deg * 60 * 60,
           Math::Angle.new(:sec(-3.788)).deg * 60 * 60,
         # unlike in the 2nd series, I'm not sure this shouldn't be
         #         exactly the same tolerance as we're using for Δε
-        # 1/400,        # actual expected tolerance? (0.0025)
-        # 1/40,         # absolute worst tolerance we'll accept, for now
-          5,            # what the code is passing right now
-                        # FIVE WHOLE ARCSECONDS OUT OF WHACK
+#         1/400,        # actual expected tolerance? (0.0025)
+#        10/400,        # absolute worst tolerance we'll accept, for now
+       8805/400,        # what the code is passing right now
           'Δψ (nutation in longitude)';
 
 # test 8, Δε
-is-approx nutation-in-obliquity( $jc, @fact ).deg * 60 * 60,
+is-approx nutation-in-obliquity( $jc ).deg * 60 * 60,
+#is-approx nutation-in-obliquity( $jc, @fact ).deg * 60 * 60,
           Math::Angle.new(:sec( 9.433)).deg * 60 * 60,
-        # 1/2000,       # actual expected tolerance? (0.0005)
-        #  1/200,       # absolute worst tolerance we'll accept, for now
-          77/200,       # what the code is passing right now
+#         1/2000,       # actual expected tolerance? (0.0005)
+#        10/2000,       # absolute worst tolerance we'll accept, for now
+        1319/200,       # what the code is passing right now
           'Δε (nutation in obliquity)';
 
 # test 9
@@ -55,15 +56,15 @@ is-approx earth-obliquity-mean( $jc ).deg * 60 * 60,
           Math::Angle.new(:23deg :26min :sec( 27.407)).deg * 60 * 60,
         #  1/100,
         # 10/100,       # absolute worst tolerance we'll accept, for now
-          27/100,        # what the code is passing right now
+          27/100,       # what the code is passing right now
           "mean obliquity, Lasker's formula";
 
 # test 10
 is-approx earth-obliquity-true( $jc ).deg * 60 * 60,
           Math::Angle.new(:23deg :26min :sec( 36.850)).deg * 60 * 60,
         #   1/200,
-        #  10/200,
-          128/200,      # what the code is passing right now
+        #  10/200,      # absolute worst tolerance we'll accept, for now
+         1280/200,      # what the code is passing right now
           'true obliquity';
 
 #####

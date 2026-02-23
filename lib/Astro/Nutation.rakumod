@@ -49,7 +49,7 @@ Each of these 212 trig-function terms comprises
         2. five subcoefficients for a linear expression in five basic
            astronomical functions of T, which linear expression
            serves as the ARGUMENT of the trig function: these are in
-           the table @ARG-COEFFS-NUT.
+           the table @INNER-COEFFS.
 
 Of these 106 sets of subcoefficients, Meeus omits all but the 63 most
 significant sine terms and all but the 38 most significant cosine
@@ -175,8 +175,195 @@ and a third for coefficients of the cosines. I've followed that model.
 #| either of those works, however, either one would obviate the
 #| concern about float rounding.)
 
+my constant @FULL-NUTATION-COEFFS =
+#   inner coefficients                outer coefficients
+#    D   M   Mp  F   Ω
+[           Nil,                    &sin,               &cos     ],
+[ [  0,  0,  0,  0,  1 ], [ -171996.0, -174.2], [ 92025.0,  8.9] ],
+[ [  0,  0,  2, -2,  2 ], [  -13187.0,   -1.6], [  5736.0, -3.1] ],
+[ [  0,  0,  2,  0,  2 ], [   -2274.0,   -0.2], [   977.0, -0.5] ],
+[ [  0,  0,  0,  0,  2 ], [    2062.0,    0.2], [  -895.0,  0.5] ],
+[ [  0,  1,  0,  0,  0 ], [    1426.0,   -3.4], [    54.0, -0.1] ],
+[ [  1,  0,  0,  0,  0 ], [     712.0,    0.1], [    -7.0,  0.0] ],
+[ [  0,  1,  2, -2,  2 ], [    -517.0,    1.2], [   224.0, -0.6] ],
+[ [  0,  0,  2,  0,  1 ], [    -386.0,   -0.4], [   200.0,  0.0] ],
+[ [  1,  0,  2,  0,  2 ], [    -301.0,    0.0], [   129.0, -0.1] ],
+[ [  0, -1,  2, -2,  2 ], [     217.0,   -0.5], [   -95.0,  0.3] ],
+[ [  1,  0,  0, -2,  0 ], [    -158.0,    0.0], [    -1.0,  0.0] ],
+[ [  0,  0,  2, -2,  1 ], [     129.0,    0.1], [   -70.0,  0.0] ],
+[ [ -1,  0,  2,  0,  2 ], [     123.0,    0.0], [   -53.0,  0.0] ],
+[ [  0,  0,  0,  2,  0 ], [      63.0,    0.0], [    -2.0,  0.0] ],
+[ [  1,  0,  0,  0,  1 ], [      63.0,    0.1], [   -33.0,  0.0] ],
+[ [ -1,  0,  2,  2,  2 ], [     -59.0,    0.0], [    26.0,  0.0] ],
+[ [ -1,  0,  0,  0,  1 ], [     -58.0,   -0.1], [    32.0,  0.0] ],
+[ [  1,  0,  2,  0,  1 ], [     -51.0,    0.0], [    27.0,  0.0] ],
+[ [  2,  0,  0, -2,  0 ], [      48.0,    0.0], [     1.0,  0.0] ],
+[ [ -2,  0,  2,  0,  1 ], [      46.0,    0.0], [   -24.0,  0.0] ],
+[ [  0,  0,  2,  2,  2 ], [     -38.0,    0.0], [    16.0,  0.0] ],
+[ [  2,  0,  2,  0,  2 ], [     -31.0,    0.0], [    13.0,  0.0] ],
+[ [  2,  0,  0,  0,  0 ], [      29.0,    0.0], [    -1.0,  0.0] ],
+[ [  1,  0,  2, -2,  2 ], [      29.0,    0.0], [   -12.0,  0.0] ],
+[ [  0,  0,  2,  0,  0 ], [      26.0,    0.0], [    -1.0,  0.0] ],
+[ [  0,  0,  2, -2,  0 ], [     -22.0,    0.0], [     0.0,  0.0] ],
+[ [ -1,  0,  2,  0,  1 ], [      21.0,    0.0], [   -10.0,  0.0] ],
+[ [  0,  2,  0,  0,  0 ], [      17.0,   -0.1], [     0.0,  0.0] ],
+[ [  0,  2,  2, -2,  2 ], [     -16.0,    0.1], [     7.0,  0.0] ],
+[ [ -1,  0,  0,  2,  1 ], [      16.0,    0.0], [    -8.0,  0.0] ],
+[ [  0,  1,  0,  0,  1 ], [     -15.0,    0.0], [     9.0,  0.0] ],
+[ [  1,  0,  0, -2,  1 ], [     -13.0,    0.0], [     7.0,  0.0] ],
+[ [  0, -1,  0,  0,  1 ], [     -12.0,    0.0], [     6.0,  0.0] ],
+[ [  2,  0, -2,  0,  0 ], [      11.0,    0.0], [     0.0,  0.0] ],
+[ [ -1,  0,  2,  2,  1 ], [     -10.0,    0.0], [     5.0,  0.0] ],
+[ [  1,  0,  2,  2,  2 ], [      -8.0,    0.0], [     3.0,  0.0] ],
+[ [  1,  1,  0, -2,  0 ], [      -7.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  2,  0,  2 ], [       7.0,    0.0], [    -3.0,  0.0] ],
+[ [  0, -1,  2,  0,  2 ], [      -7.0,    0.0], [     3.0,  0.0] ],
+[ [  0,  0,  2,  2,  1 ], [      -7.0,    0.0], [     3.0,  0.0] ],
+[ [ -2,  0,  0,  2,  1 ], [      -6.0,    0.0], [     3.0,  0.0] ],
+[ [  1,  0,  0,  2,  0 ], [       6.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  0,  2, -2,  2 ], [       6.0,    0.0], [    -3.0,  0.0] ],
+[ [  0,  0,  0,  2,  1 ], [      -6.0,    0.0], [     3.0,  0.0] ],
+[ [  1,  0,  2, -2,  1 ], [       6.0,    0.0], [    -3.0,  0.0] ],
+[ [  0, -1,  2, -2,  1 ], [      -5.0,    0.0], [     3.0,  0.0] ],
+[ [  0,  0,  0, -2,  1 ], [      -5.0,    0.0], [     3.0,  0.0] ],
+[ [  1, -1,  0,  0,  0 ], [       5.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  0,  2,  0,  1 ], [      -5.0,    0.0], [     3.0,  0.0] ],
+[ [  2,  0,  0, -2,  1 ], [       4.0,    0.0], [    -2.0,  0.0] ],
+[ [  0,  1,  2, -2,  1 ], [       4.0,    0.0], [    -2.0,  0.0] ],
+[ [  1,  0,  0, -1,  0 ], [      -4.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  0, -2,  0 ], [      -4.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0, -2,  0,  0 ], [       4.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0,  0,  1,  0 ], [      -4.0,    0.0], [     0.0,  0.0] ],
+[ [ -2,  0,  2,  0,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  1, -1,  0, -1,  0 ], [      -3.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  1,  0,  0,  0 ], [      -3.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0,  2,  0,  0 ], [       3.0,    0.0], [     0.0,  0.0] ],
+[ [  1, -1,  2,  0,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [ -1, -1,  2,  2,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  3,  0,  2,  0,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  0, -1,  2,  2,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  0, -2,  2, -2,  1 ], [      -2.0,    0.0], [     1.0,  0.0] ],
+[ [ -2,  0,  0,  0,  1 ], [      -2.0,    0.0], [     1.0,  0.0] ],
+[ [  1,  1,  2,  0,  2 ], [       2.0,    0.0], [    -1.0,  0.0] ],
+[ [ -1,  0,  2, -2,  1 ], [      -2.0,    0.0], [     1.0,  0.0] ],
+[ [  2,  0,  0,  0,  1 ], [       2.0,    0.0], [    -1.0,  0.0] ],
+[ [  1,  0,  0,  0,  2 ], [      -2.0,    0.0], [     1.0,  0.0] ],
+[ [  3,  0,  0,  0,  0 ], [       2.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0,  2,  1,  2 ], [       2.0,    0.0], [    -1.0,  0.0] ],
+[ [ -1,  0,  2,  4,  2 ], [      -2.0,    0.0], [     1.0,  0.0] ],
+[ [  2,  0, -2,  0,  1 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  1,  0, -2,  0 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0, -2,  2,  1 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1, -2,  2,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  0,  0,  2 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [ -1,  0,  0,  1,  1 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  2, -2,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [ -1,  0,  0,  0,  2 ], [       1.0,    0.0], [    -1.0,  0.0] ],
+[ [  1,  0,  0, -4,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [ -2,  0,  2,  2,  2 ], [       1.0,    0.0], [    -1.0,  0.0] ],
+[ [  2,  0,  0, -4,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  1,  2, -2,  2 ], [       1.0,    0.0], [    -1.0,  0.0] ],
+[ [  1,  0,  2,  2,  1 ], [      -1.0,    0.0], [     1.0,  0.0] ],
+[ [ -2,  0,  2,  4,  2 ], [      -1.0,    0.0], [     1.0,  0.0] ],
+[ [ -1,  0,  4,  0,  2 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  1, -1,  0, -2,  0 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  0,  2, -2,  1 ], [       1.0,    0.0], [    -1.0,  0.0] ],
+[ [  2,  0,  2,  2,  2 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0,  0,  2,  1 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0,  4, -2,  2 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  3,  0,  2, -2,  2 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0,  2, -2,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  2,  0,  1 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [ -1, -1,  0,  2,  1 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0, -2,  0,  1 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0,  2, -1,  2 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  0,  2,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0, -2, -2,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0, -1,  2,  0,  1 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  1,  0, -2,  1 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0, -2,  2,  0 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  0,  0,  2,  0 ], [       1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0,  2,  4,  2 ], [      -1.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  0,  1,  0 ], [       1.0,    0.0], [     0.0,  0.0] ];
+
+my constant @NUTATION-COEFFS = [
+        [ Nil, &sin, &cos ],
+        |@FULL-NUTATION-COEFFS[1..*].grep({$_[1;1].abs >= 3})
+];
+
+=begin comment
+my constant @NUTATION-COEFFS =
+#   inner coefficients                outer coefficients
+#    D   M   Mp  F   Ω
+[           Nil,                    &sin,               &cos     ],
+[ [  0,  0,  0,  0,  1 ], [ -171996.0, -174.2], [ 92025.0,  8.9] ],
+[ [  0,  0,  2, -2,  2 ], [  -13187.0,   -1.6], [  5736.0, -3.1] ],
+[ [  0,  0,  2,  0,  2 ], [   -2274.0,   -0.2], [   977.0, -0.5] ],
+[ [  0,  0,  0,  0,  2 ], [    2062.0,    0.2], [  -895.0,  0.5] ],
+[ [  0,  1,  0,  0,  0 ], [    1426.0,   -3.4], [    54.0, -0.1] ],
+[ [  1,  0,  0,  0,  0 ], [     712.0,    0.1], [    -7.0,  0.0] ],
+[ [  0,  1,  2, -2,  2 ], [    -517.0,    1.2], [   224.0, -0.6] ],
+[ [  0,  0,  2,  0,  1 ], [    -386.0,   -0.4], [   200.0,  0.0] ],
+[ [  1,  0,  2,  0,  2 ], [    -301.0,    0.0], [   129.0, -0.1] ],
+[ [  0, -1,  2, -2,  2 ], [     217.0,   -0.5], [   -95.0,  0.3] ],
+[ [  1,  0,  0, -2,  0 ], [    -158.0,    0.0], [    -1.0,  0.0] ],
+[ [  0,  0,  2, -2,  1 ], [     129.0,    0.1], [   -70.0,  0.0] ],
+[ [ -1,  0,  2,  0,  2 ], [     123.0,    0.0], [   -53.0,  0.0] ],
+[ [  0,  0,  0,  2,  0 ], [      63.0,    0.0], [    -2.0,  0.0] ],
+[ [  1,  0,  0,  0,  1 ], [      63.0,    0.1], [   -33.0,  0.0] ],
+[ [ -1,  0,  2,  2,  2 ], [     -59.0,    0.0], [    26.0,  0.0] ],
+[ [ -1,  0,  0,  0,  1 ], [     -58.0,   -0.1], [    32.0,  0.0] ],
+[ [  1,  0,  2,  0,  1 ], [     -51.0,    0.0], [    27.0,  0.0] ],
+[ [  2,  0,  0, -2,  0 ], [      48.0,    0.0], [     1.0,  0.0] ],
+[ [ -2,  0,  2,  0,  1 ], [      46.0,    0.0], [   -24.0,  0.0] ],
+[ [  0,  0,  2,  2,  2 ], [     -38.0,    0.0], [    16.0,  0.0] ],
+[ [  2,  0,  2,  0,  2 ], [     -31.0,    0.0], [    13.0,  0.0] ],
+[ [  2,  0,  0,  0,  0 ], [      29.0,    0.0], [    -1.0,  0.0] ],
+[ [  1,  0,  2, -2,  2 ], [      29.0,    0.0], [   -12.0,  0.0] ],
+[ [  0,  0,  2,  0,  0 ], [      26.0,    0.0], [    -1.0,  0.0] ],
+[ [  0,  0,  2, -2,  0 ], [     -22.0,    0.0], [     0.0,  0.0] ],
+[ [ -1,  0,  2,  0,  1 ], [      21.0,    0.0], [   -10.0,  0.0] ],
+[ [  0,  2,  0,  0,  0 ], [      17.0,   -0.1], [     0.0,  0.0] ],
+[ [  0,  2,  2, -2,  2 ], [     -16.0,    0.1], [     7.0,  0.0] ],
+[ [ -1,  0,  0,  2,  1 ], [      16.0,    0.0], [    -8.0,  0.0] ],
+[ [  0,  1,  0,  0,  1 ], [     -15.0,    0.0], [     9.0,  0.0] ],
+[ [  1,  0,  0, -2,  1 ], [     -13.0,    0.0], [     7.0,  0.0] ],
+[ [  0, -1,  0,  0,  1 ], [     -12.0,    0.0], [     6.0,  0.0] ],
+[ [  2,  0, -2,  0,  0 ], [      11.0,    0.0], [     0.0,  0.0] ],
+[ [ -1,  0,  2,  2,  1 ], [     -10.0,    0.0], [     5.0,  0.0] ],
+[ [  1,  0,  2,  2,  2 ], [      -8.0,    0.0], [     3.0,  0.0] ],
+[ [  1,  1,  0, -2,  0 ], [      -7.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  2,  0,  2 ], [       7.0,    0.0], [    -3.0,  0.0] ],
+[ [  0, -1,  2,  0,  2 ], [      -7.0,    0.0], [     3.0,  0.0] ],
+[ [  0,  0,  2,  2,  1 ], [      -7.0,    0.0], [     3.0,  0.0] ],
+[ [ -2,  0,  0,  2,  1 ], [      -6.0,    0.0], [     3.0,  0.0] ],
+[ [  1,  0,  0,  2,  0 ], [       6.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  0,  2, -2,  2 ], [       6.0,    0.0], [    -3.0,  0.0] ],
+[ [  0,  0,  0,  2,  1 ], [      -6.0,    0.0], [     3.0,  0.0] ],
+[ [  1,  0,  2, -2,  1 ], [       6.0,    0.0], [    -3.0,  0.0] ],
+[ [  0, -1,  2, -2,  1 ], [      -5.0,    0.0], [     3.0,  0.0] ],
+[ [  0,  0,  0, -2,  1 ], [      -5.0,    0.0], [     3.0,  0.0] ],
+[ [  1, -1,  0,  0,  0 ], [       5.0,    0.0], [     0.0,  0.0] ],
+[ [  2,  0,  2,  0,  1 ], [      -5.0,    0.0], [     3.0,  0.0] ],
+[ [  2,  0,  0, -2,  1 ], [       4.0,    0.0], [    -2.0,  0.0] ],
+[ [  0,  1,  2, -2,  1 ], [       4.0,    0.0], [    -2.0,  0.0] ],
+[ [  1,  0,  0, -1,  0 ], [      -4.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  1,  0, -2,  0 ], [      -4.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0, -2,  0,  0 ], [       4.0,    0.0], [     0.0,  0.0] ],
+[ [  0,  0,  0,  1,  0 ], [      -4.0,    0.0], [     0.0,  0.0] ],
+[ [ -2,  0,  2,  0,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  1, -1,  0, -1,  0 ], [      -3.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  1,  0,  0,  0 ], [      -3.0,    0.0], [     0.0,  0.0] ],
+[ [  1,  0,  2,  0,  0 ], [       3.0,    0.0], [     0.0,  0.0] ],
+[ [  1, -1,  2,  0,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [ -1, -1,  2,  2,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  3,  0,  2,  0,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ],
+[ [  0, -1,  2,  2,  2 ], [      -3.0,    0.0], [     1.0,  0.0] ];
+=end comment
+
+=begin comment
 #    for coeffs in the argument to sin/cos
-my constant @ARG-COEFFS-NUT = [
+my constant @INNER-COEFFS = [
 #          D    M    Mp   F    Ω      <-- the subterm of each coefficient
         [  0,   0,   0,   0,   1  ],
         [  0,   0,   0,   0,   2  ],
@@ -285,10 +472,26 @@ my constant @ARG-COEFFS-NUT = [
         [  0,   0,   2,   4,   2  ],
         [  0,   1,   0,   1,   0  ],
 ];
+=end comment
 
-#         for coeffs OF sin
-#       constant     coeff-of-T
-my constant @SIN-COEFFS-NUT = [
+=begin comment
+As explained above, each term (sine or cosine) in the sum that makes up
+the correction for each of the two components of nutation is a linear
+polynomial in T, with two coefficients, the constant term and the
+multiplier of T. The array @OUTER-COEFFS has two elements which are subarrays;
+the first element of the first subarray is the sin function, and the
+the first element of the second subarray is the cos function. The remaining
+elements are the paired terms of the linear polynomial in T that makes
+up the coefficient of the sin or cos function in a term of the sum.
+=end comment
+
+=begin comment
+#   coefficients of sin and cos
+#    constant-term  coeff-of-T
+my constant @OUTER-COEFFS =
+[
+    [
+        &sin,
         [  -171996, -174.2  ],
         [     2062,    0.2  ],
         [       46,    0    ],
@@ -395,11 +598,9 @@ my constant @SIN-COEFFS-NUT = [
         [        1,    0    ],
         [       -1,    0    ],
         [        1,    0    ],
-];
-
-#         for coeffs OF cos
-#       constant     coeff-of-T
-my constant @COS-COEFFS-NUT = [
+    ],
+    [
+        &cos,
         [  92025,  8.9 ],
         [   -895,  0.5 ],
         [    -24,  0   ],
@@ -505,60 +706,82 @@ my constant @COS-COEFFS-NUT = [
         [      0,  0   ],
         [      0,  0   ],
         [      0,  0   ],
-        [      0,  0   ],
+        [      0,  0   ]
+    ]
 ];
+=end comment
 
 #| all expected as Reals in degrees of angle, not Math::Angle objects
 sub nutation-factors( Real $jc --> List ) is export(:test) {
-        moon-from-sun-mean( $jc ).deg,            # D, elongation
-        earth-from-perihelion-mean( $jc ).deg,    # M, Sun's anomaly
+        moon-from-sun-mean( $jc ).deg,            # D,  elongation
+        earth-from-perihelion-mean( $jc ).deg,    # M,  Sun's anomaly
         moon-from-perigee-mean( $jc ).deg,        # Mp, Moon's anomaly
-        moon-from-node-mean( $jc ).deg,           # F, arg of latitude
-        node-longitude( $jc ).deg                 # O, longitude of node
+        moon-from-node-mean( $jc ).deg,           # F,  arg of latitude
+        node-longitude( $jc ).deg                 # O,  longitude of node
 }
 
-sub factors-check(@angles --> Bool) {
-        so @angles > 4 and @angles.all.defined and @angles.all ~~ Real
-}
-
-#| Δε is still passing test when generated this way, but not Δψ
-sub nutation( Real        $jc,
-              @angles? is copy,
-              Bool        :$long,      # True = Δψ, False = Δε
+#| generic nutation function: @NUTATION-COEFFS is structured so that
+#| the first row contains three elements, Nil, &sin, &cos
+#|      @NUTATION-COEFFS[0] = [Nil, &sin, &cos];
+#| and all the remaining rows contain three arrays each, the
+#| first being the inner coefficients (multipliers of the five
+#| angles), the second being the outer coefficients of the sine
+#| terms, and the third being the outer coefficients of the
+#| cosine terms.
+#|
+#| So for @inner we want @NUTATION-COEFFS[1..*].map({ $_[0] })
+#| and for @outer we want @NUTATION-COEFFS[1..*].map({ $_[$index] })
+#|
+#| @NUTATION_COEFFS is pre-grepped to match Meeus's terms, but
+#| if we want to just have a single table instead of duplicating
+#| so much data, the relevant .grep call to insert at the front
+#| of the .map chain is
+#|
+#|      .grep({$_[1;1].abs >= 3})
+#|
+#sub nutation( Real $jc, @outer-coeffs, @angles = nutation-factors($jc)
+sub nutation( Real $jc, Int $index, @angles = nutation-factors($jc)
 --> Math::Angle ) {
-        my &trigfxn =   ( $long ??            &sin !! &cos );
-        my @subcoeffs = ( $long ?? @SIN-COEFFS-NUT !! @COS-COEFFS-NUT );
-        @angles = nutation-factors($jc) unless factors-check(@angles);
+        my @inner = @NUTATION-COEFFS[1..*].map({ $_[0] }).map({
+                [+] ( @$_ Z* @angles )
+        });
+        my &trigfxn = @NUTATION-COEFFS[0;$index];
+        my @outer = @NUTATION-COEFFS[1..*].map({ $_[$index] }).map({
+                hlinear( $jc, |@$_ )
+        });
+#       my @inner = @INNER-COEFFS.map({
+#               [+] ( @$_ Z* @angles )
+#       });
+#       my &trigfxn = @outer-coeffs[0];
+#       my @outer = @outer-coeffs[1..*].map({
+#               hlinear( $jc, |@$_ )
+#       });
         my $sum = 0;
-        for ( @subcoeffs Z @ARG-COEFFS-NUT ) {  #= consider sorting?
-                next unless [+] @$_[0];
-                $sum += ( hlinear($jc, |@$_[0])
-                          *
-                          &trigfxn( [+] (@$_[1]  Z*  @angles))
-                )
+        for ( (@outer Z @inner).sort({$^a[0].abs <=> $^b[0].abs}) ) {
+                next unless $_[0];
+                $sum += ( $_[0] * &trigfxn( $_[1]) )
         }
         norm-sec( $sum / 10000 )
 }
 
+#  Δψ & Δε : the parameter @angles is provided so that we don't have to
+#  compute all the nutation factors twice here
+sub nutation-components( Real $jc, @angles = nutation-factors($jc)
+--> List ) is export {
+        nutation( $jc, 1, @angles ),     #  Δψ
+        nutation( $jc, 2, @angles )      #  Δε
+}
+
 #  Δψ
-sub nutation-in-longitude( Real $jc, @angles? is copy
+sub nutation-in-longitude( Real $jc, @angles = nutation-factors($jc)
 --> Math::Angle ) is export {
-        @angles = nutation-factors($jc) unless factors-check(@angles);
-        nutation( $jc, @angles, :long)
+        nutation( $jc, 1, @angles )
 }
 
 #  Δε
-sub nutation-in-obliquity( Real $jc, @angles? is copy
+sub nutation-in-obliquity( Real $jc, @angles = nutation-factors($jc)
 --> Math::Angle ) is export {
-        @angles = nutation-factors($jc) unless factors-check(@angles);
-        nutation( $jc, @angles, :!long)
-}
-
-#  Δψ & Δε
-sub nutation-components( Real $jc, @angles? is copy, --> List ) is export {
-        @angles = nutation-factors($jc) unless factors-check(@angles);
-        nutation( $jc, @angles, :long),
-        nutation( $jc, @angles, :!long)
+        nutation( $jc, 2, @angles )
 }
 
 ########
