@@ -14,10 +14,10 @@ use Math::Angle;
 #     sub ($x) { $a + $x * ($b + $x * $c) }
 
 #| generic version to handle higher-degree polynomials than quintics
-sub horner-polynomial( @coeff --> Sub ) is export {
+sub horner-polynomial( @coeff is copy --> Sub ) is export {
         sub ($x) {
-                my $accum = @coeff[0];
-                for @coeff[1..*].reverse {
+                my $accum = @coeff.pop;
+                for @coeff.reverse {
                         $accum *= $x;
                         $accum += $_;
                 }
