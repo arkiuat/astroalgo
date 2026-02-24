@@ -32,7 +32,7 @@ is-approx @fact[4],  11.2531, 0.0001, "longitude of Moon's northward node";
 #####
 ## first series
 
-todo 'need to find and fix bugs in these', 4;
+todo 'need to find and fix bugs', 4;
 
 # test 7, Δψ
 #is-approx nutation-in-longitude( $jc, @fact ).deg * 60 * 60,

@@ -105,32 +105,30 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* ch 22: finish implementing the full-accuracy versions in Astro::Nutation
-
 * ch 12, implement apparent sidereal time, and write tests.
   (Apparent sidereal time requires adding a term based on the nutation
-  in longitude and Earth's true (not mean) obliquity.)
+  in longitude and Earth's obliquity: use the non-IAU1980
+  approximations for this for now.)
 
-* write explicit tests for Math::Horner
+* finish adding equation of time (ch 28) so you can test
+  Astro::Sun::mean-longitude
 
-* finish adding equation-of-time so you can test Astro::Sun::mean-longitude
+* improve on rather unsatisfactory handling of ΔT in
+  Astro::Time::roman-date() (and jde() for that matter)
 
 * sidereal time & transformation of coordinates
 
-* improve on rather unsatisfactory handling of ΔT in
-  Astro::Time::roman-date()
+* write explicit tests for Math::Horner
 
-* ch 21, precession
-
-* ch 23, aberration
+* ch 15: rising, transit, and setting
 
 * ch 25, solar coordinates
 
 * ch 27, equinoxes and solstices
 
-* ch 28, equation of time
+* ch 22: finish implementing the full-accuracy versions in Astro::Nutation
 
-* ch 15: rising, transit, and setting
+* ch 21, precession
 
 * ch 23: apparent place of a star [[ABERRATION calculations]]
 

@@ -50,11 +50,11 @@ This module contains functions for computing
         Δε      nutation in obliquity
         ε0      Earth's mean obliquity (to which Δε is applied)
 
-First we give the most accurate available functions for these, but
-at the end of the module less-accurate versions are given which may
-run faster and/or use less memory. Use the less-accurate versions
-when running into resource constraints and/or if the precision
-requirements are loose enough.
+First we give the low-precision functions for these, but at the
+end of the module we attempt an implementation of Meeus's version
+of the 1980 IAU theory of nutation, which is currently buggy, and
+when complete may either run more slowly or require more memory
+or both.
 
 Time is in ET Julian-centuries from epoch J2000.0 throughout, namely
 (JDE - 2451545)/36525, JDE being Julian days in ET (UT1 + ΔT). When
@@ -62,8 +62,166 @@ a formula calls for Julian-millennia (or even myriennia), we use Julian
 centuries as the argument and make the adjustment (/=10 or /=100)
 internally to the function implementing the formula.
 
-To compute Δψ and Δε, we implement the 1980 IAU theory of nutation,
-which gives coefficients in units of 100 mas (microarcseconds,
+=end comment
+
+#| define the next three subs to call the currently most acceptable
+#| versions, which as of 2026 February are the "low-precision"
+#| ones, as my implementations of Lasker's formula and the AU
+#| 1980 theory of notation are both still buggy.
+
+sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
+        nutation-in-longitude-linear( $jc )
+}
+#sub nutation-in-longitude( Real $jc --> Math::Angle ) {
+#       nutation-in-longitude-iau1980( $jc )
+#}
+
+sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
+        nutation-in-obliquity-linear( $jc )
+}
+#sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
+#       nutation-in-obliquity-iau1980( $jc )
+#}
+
+sub earth-obliquity-mean( Real $jc, :$force = False
+--> Math::Angle ) is export {
+        earth-obliquity-mean-cubic($jc, :$force)
+}
+#sub earth-obliquity-mean( $jc, :$force = False --> Math::Angle ) {
+#       earth-obliquity-mean-h10( $jc, :$force )
+#}
+
+#| this last one never needs to be modified as it depends on two
+#| immediately above that get modified instead
+sub earth-obliquity-true( Real $jc,  :$force = False
+--> Math::Angle ) is export {
+        earth-obliquity-mean( $jc, :$force )
+      + nutation-in-obliquity( $jc )
+}
+
+################################################################################
+#
+## imprecise nutation, which gives the following accuracy:
+#    nutation in longitude (Δψ): 0.5 arcminutes ( 2 microrad, 400 nanoturns)
+#    nutation in obliquity (Δε): 0.1 arcminutes ( 500 nanorad, 80 nanoturns)
+
+=begin comment
+To compute Δψ and Δε, the low-precision functions use approximations
+of the longitude of Moon's northward node and of the Sun's and Moon's
+longitude. These semi-duplicate functions that exist elsewhere, so we
+document some of the resemblances below.
+
+Probably should move sun-longitude-mean into Astro::Sun and distinguish
+it as Astro::Sun::longitude-mean-linear. Astro::Sun::longitude-mean (the
+quintic) is
+        norm-deg( hquintic($jc, 280.4664567, 360007.6982779,
+        0.03032028,1/49931,-1/15300,-1/2000000)))
+
+Also should move moon-longitude-mean to Astro::Moon::longitude-mean-linear.
+Astro::Moon::longitude-mean (the quartic) is
+        norm-deg(hquartic( $jc, 218.3164477, 481267.88123421,
+        -0.0015786, 1/538841, 1/65194000))
+
+So far, the routines in Astro::Moon do not require the longitude of the
+Moon's northward node, but get by with only the Moon's argument of latitude
+(the angle between node and Moon), so there is no outside parallel to the two
+node-longitude subroutines in this module.
+
+=end comment
+
+
+# Do these not need to be normalized? Why aren't we calling norm-deg on
+# these horner polynomials here?
+
+#| Ω    longitude of Moon's ascending node, measured from mean equinox of date
+#|      (less precise version) p 144
+#| "if an accuracy of half an arcsecond in Δψ and a tenth arcsecond in Δε
+#| will suffice, then we may drop" the squared and cubed terms from the
+#| node-longitude subroutine (given below in the IAU 1980 theory section).
+#| That results in this subroutine.
+sub node-longitude-linear( $jc --> Math::Angle ) {
+        Math::Angle.new( :deg( hlinear( $jc, 125.04452,  -1934.136261 ) ) )
+}
+
+#| L : mean longitude of the Sun (p 144 bot); similar to the linear terms
+#|  of the quintic Astro::Sun::longitude-mean, shown in comment above.
+sub sun-longitude-mean( $jc --> Math::Angle ) {
+        Math::Angle.new( :deg( hlinear( $jc, 280.4665,   36000.7698    ) ) )
+}
+
+#| L′ : mean longitude of the Moon (p 144 bot); similar to the linear terms
+#|  of the quartic Astro::Moon::longitude-mean, shown in comment above.
+sub moon-longitude-mean( $jc --> Math::Angle ) {
+        Math::Angle.new( :deg( hlinear( $jc, 218.3165,  481267.8813    ) ) )
+}
+
+#| approximate Δψ
+sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
+        do with node-longitude-linear($jc) -> $omega {
+                Math::Angle.new( :sec(
+                          -17.20 * $omega.sin
+                        -   1.32 * (2 * sun-longitude-mean($jc)).sin
+                        -   0.23 * (2 * moon-longitude-mean($jc)).sin
+                        +   0.21 * (2 * $omega).sin
+                ) )
+        }
+}
+
+#| approximate Δε
+sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
+        do with node-longitude-linear($jc) -> $omega {
+                Math::Angle.new( :sec(
+                            9.20 * $omega.cos
+                        +   0.57 * (2 * sun-longitude-mean($jc)).cos
+                        +   0.10 * (2 * moon-longitude-mean($jc)).cos
+                        +   0.09 * (2 * $omega).cos
+                ) )
+        }
+}
+
+#| The "starting value" for ε0, formula 22.2 and 22.3 (p 147)
+#| It serves as the constant term among the coefficients in the polynomial,
+#| and works out to 84381.448 when converted to units compatible with the
+#| other coefficients, which are all given in arcseconds.
+constant MEAN-OBLIQUITY-BASIS := Math::Angle.new(
+        :23deg :26min :sec(21.448)
+).deg * 60 * 60;
+
+#| The IAU's formula for ε0 (22.2, p 147):
+#| prefer Lasker's formula earth-obliquity-mean() unless resource-constrained.
+sub earth-obliquity-mean-cubic( $jc, :$force = False
+--> Math::Angle ) is export {
+        if $jc.abs > 40 {
+                fail 'use earth-obliquity-mean instead' unless $force;
+                warn 'mean obliquity error > 10 arcseconds'
+        }
+        elsif $jc.abs > 20 {
+                warn 'mean obliquity error > 1 arcsecond' unless $force;
+        }
+        Math::Angle.new( :sec( hcubic($jc,
+                                      MEAN-OBLIQUITY-BASIS,
+                                      -46.8150,
+                                        0.00059,
+                                        0.001813
+        ) ) )
+}
+
+#| approximate angle of equator to ecliptic, corrected for nutation, p 147
+sub earth-obliquity-true-cubic( Real $jc --> Math::Angle ) is export {
+        earth-obliquity-mean-cubic($jc) + nutation-in-obliquity-linear($jc)
+}
+
+####################################################################
+#
+#       IAU 1980 Theory of Nutation
+#
+####################################################################
+
+=begin comment 
+Implementation of the 1980 IAU theory of nutation
+
+The 1980 IAU theory of nutation
+gives coefficients in units of 100 mas (microarcseconds,
 i.e. 0.0001″, approximately half a nanoradian or 80 picoturns),
 and so presumably yields a similar degree of accuracy. This theory
 gives Δψ (nutation in longitude) as a sum of 106 sines and Δε
@@ -338,8 +496,10 @@ sub nutation-factors( Real $jc --> List ) is export(:test) {
         node-longitude( $jc ).deg                 # O,  longitude of node
 }
 
-#| generic nutation function: the first row of @NUTATION-COEFFS
-#| contains, not subrows, but the three elements, Nil, &sin, &cos
+#| generic nutation function: the heart of this implementation
+#|   of the 1980 theory
+#| The first row of @NUTATION-COEFFS contains, not subrows, but the
+#| three elements, Nil, &sin, &cos
 #|      @NUTATION-COEFFS[0] = [Nil, &sin, &cos];
 #| and all the remaining rows contain three arrays each, the first
 #| being the inner coefficients (multipliers of the five angles),
@@ -365,8 +525,8 @@ sub nutation( Real $jc, Int $index, @angles = nutation-factors($jc)
         norm-sec( $sum / 10000 )
 }
 
-#  Δψ & Δε : the parameter @angles is provided so that we don't have to
-#  compute all the nutation factors twice here
+#  Δψ & Δε : the parameter @angles is provided so that we don't compute
+#  all the nutation factors twice here
 sub nutation-components( Real $jc, @angles = nutation-factors($jc)
 --> List ) is export {
         nutation( $jc, 1, @angles ),     #  Δψ
@@ -390,13 +550,7 @@ sub nutation-in-obliquity-iau1980( Real $jc, @angles = nutation-factors($jc)
 #   First we obtain the angle of the mean equator, ε0, which ignores
 #   nutation. From this we can can obtain ε, the angle of the true equator
 
-#| The "starting value" for ε0, formula 22.2 and 22.3 (p 147)
-#| It serves as the constant term among the coefficients in the polynomial,
-#| and works out to 84381.448 when converted to units compatible with the
-#| other coefficients, which are all given in arcseconds.
-constant MEAN-OBLIQUITY-BASIS := Math::Angle.new(
-        :23deg :26min :sec(21.448)
-).deg * 60 * 60;
+# We make use of the same MEAN-OBLIQUITY-BASIS constant given above.
 
 #| Lasker's formula for ε0 (22.3, p 147) is a polynomial of degree 10
 #| and is accurate to within 1/100 arcsecond in its domain of of no more
@@ -428,136 +582,5 @@ sub earth-obliquity-true-h10iau( $jc --> Math::Angle ) is export {
         earth-obliquity-mean-h10($jc) + nutation-in-obliquity-iau1980($jc)
 }
 
-#### The additional versions of the above functions given below
-#### are less accurate but may be faster and/or use less memory.
-#### Use these if running into resource constraints. (Or as now,
-#### when the "more accurate" functions are beset by bugs.)
-
-################################################################################
-#
-## imprecise nutation, which gives the following accuracy:
-#    nutation in longitude (Δψ): 0.5 arcminutes ( 2 microrad, 400 nanoturns)
-#    nutation in obliquity (Δε): 0.1 arcminutes ( 500 nanorad, 80 nanoturns)
-
-=begin comment
-The following code contains lower-precision versions of functions that
-exist elsewhere (i. e. almost duplicates):
-
-Probably should move sun-longitude-mean into Astro::Sun and
-distinguish it as Astro::Sun::longitude-mean-linear.
-Astro::Sun::longitude-mean (the quintic) is
-      Math::Angle.new( :deg( hquintic($jc, 280.4664567, 360007.6982779,
-      0.03032028,1/49931,-1/15300,-1/2000000)))
-
-Also should move moon-longitude-mean to Astro::Moon::longitude-mean-linear
-Astro::Moon::longitude-mean is
-                   norm-deg(hquartic( $jc, 218.3164477, 481267.88123421,
-                   -0.0015786, 1/538841, 1/65194000))
-=end comment
-
-#| Ω    longitude of Moon's ascending node, measured from mean equinox of date
-#|      (less precise version)
-#| This comes from p 144 where it says that if an accuracy of half an
-#| arcsecond in Δψ and a tenth arcsecond in Δε will suffice, "then we
-#| may drop" the squared and cubed terms from sub node-longitude (given above).
-#| This sub does just that, and calls hlinear (not hcubic, of course) on the
-#| result.
-sub node-longitude-linear( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hlinear( $jc, 125.04452,  -1934.136261 ) ) )
-}
-
-#| L : mean longitude of the Sun (p 144 bot); similar to the linear terms
-#|  of the quintic Astro::Sun::longitude-mean, shown in comment above.
-sub sun-longitude-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hlinear( $jc, 280.4665,   36000.7698    ) ) )
-}
-
-#| L′ : mean longitude of the Moon (p 144 bot); similar to the linear terms
-#|  of the quartic Astro::Moon::longitude-mean, shown in comment above.
-sub moon-longitude-mean( $jc --> Math::Angle ) {
-        Math::Angle.new( :deg( hlinear( $jc, 218.3165,  481267.8813    ) ) )
-}
-
-#| approximate Δψ
-sub nutation-in-longitude-linear( $jc --> Math::Angle ) is export {
-        do with node-longitude-linear($jc) -> $omega {
-                Math::Angle.new( :sec(
-                          -17.20 * $omega.sin
-                        -   1.32 * (2 * sun-longitude-mean($jc)).sin
-                        -   0.23 * (2 * moon-longitude-mean($jc)).sin
-                        +   0.21 * (2 * $omega).sin
-                ) )
-        }
-}
-
-#| approximate Δε
-sub nutation-in-obliquity-linear( $jc --> Math::Angle ) is export {
-        do with node-longitude-linear($jc) -> $omega {
-                Math::Angle.new( :sec(
-                            9.20 * $omega.cos
-                        +   0.57 * (2 * sun-longitude-mean($jc)).cos
-                        +   0.10 * (2 * moon-longitude-mean($jc)).cos
-                        +   0.09 * (2 * $omega).cos
-                ) )
-        }
-}
-
-#| The IAU's formula for ε0 (22.2, p 147):
-#| prefer Lasker's formula earth-obliquity-mean() unless resource-constrained.
-sub earth-obliquity-mean-cubic( $jc, :$force = False
---> Math::Angle ) is export {
-        if $jc.abs > 40 {
-                fail 'use earth-obliquity-mean instead' unless $force;
-                warn 'mean obliquity error > 10 arcseconds'
-        }
-        elsif $jc.abs > 20 {
-                warn 'mean obliquity error > 1 arcsecond' unless $force;
-        }
-        Math::Angle.new( :sec( hcubic($jc,
-                                      MEAN-OBLIQUITY-BASIS,
-                                      -46.8150,
-                                        0.00059,
-                                        0.001813
-        ) ) )
-}
-
-#| approximate angle of equator to ecliptic, corrected for nutation, p 147
-sub earth-obliquity-true-cubic( Real $jc --> Math::Angle ) is export {
-        earth-obliquity-mean-cubic($jc) + nutation-in-obliquity-linear($jc)
-}
-
-#| define the following to call the currently most acceptable
-#| versions, which as of 2026 February are the "approximate"
-#| ones, as my implementations of Lasker's formula and the AU
-#| 1980 theory of notation are both still buggy.
-
-sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
-        nutation-in-longitude-linear( $jc )
-}
-#sub nutation-in-longitude( Real $jc --> Math::Angle ) {
-#       nutation-in-longitude-iau1980( $jc )
-#}
-
-sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
-        nutation-in-obliquity-linear( $jc )
-}
-#sub nutation-in-obliquity( Real $jc --> Math::Angle ) is export {
-#       nutation-in-obliquity-iau1980( $jc )
-#}
-
-sub earth-obliquity-mean( Real $jc, :$force = False
---> Math::Angle ) is export {
-        earth-obliquity-mean-cubic($jc, :$force)
-}
-#sub earth-obliquity-mean( $jc, :$force = False --> Math::Angle ) {
-#       earth-obliquity-mean-h10( $jc, :$force )
-#}
-
-#| this last one never needs to be modified as it depends on two
-#| immediately above that get modified instead
-sub earth-obliquity-true( Real $jc,  :$force = False
---> Math::Angle ) is export {
-        earth-obliquity-mean( $jc, :$force )
-      + nutation-in-obliquity( $jc )
-}
+### 
 # vi: expandtab shiftwidth=8
