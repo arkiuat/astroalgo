@@ -2,6 +2,7 @@ unit module Astro::Time:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Horner;               #= for delta-tee & sidereal time
 use Math::Angle;                #= for sidereal time
 use Date::Calendar::Julian;     #= for JDE before 1582
+use Astro::Nutation;            #= for *apparent* sidereal time
 =begin comment
         1. JDE interconversion (not for publication in this form)
         2. sidereal time
@@ -165,6 +166,13 @@ sub day-of-week( Real $jd --> Int ) is export(:test) {
 #
 #       sidereal time
 #
+# check this: I think Meeus presents all of these as operating
+# on UT and not correcting for deltaT. If this is true, then we
+# always want to call jde() and jc2k() with :!u so as not to
+# apply that correction.
+#
+# Might need to rethink that decision to do deltaT correction
+# inside of jde() and jc2k()!!!
 
 #| ut0sidereal-greenwich-mean - formula 12.3, p 87
 #| Returns sidereal time YYYY-MM-DDt00:00:00Z at 0 geog longitude.
@@ -194,7 +202,24 @@ sub sidereal-greenwich-mean( $y, $mo = 1, $d = 1, $h = 0, $mi = 0, $s = 0
        ))
 }
 
-#| XXX FAILS, but we can get by with just sidereal-greenwich-mean above,
+#| apparent sidereal time at longitude 0:
+#| both the nutation in right ascension (Δψ * cos ε) and the GMST
+#| are returned as Math::Angle objects, so we don't need to worry
+#| about converting arcseconds to SI seconds
+sub sidereal-greenwich-apparent( *@dtcomponents, Bool :$u = True, Bool :$j
+--> Math::Angle) is export {
+        sidereal-greenwich-mean( |@dtcomponents )
+      + do with jc2k(|@dtcomponents, :$u, :$j) {        # Δψ * cos ε
+                nutation-in-longitude( $_ )
+              * cos( earth-obliquity-true( $_ ) )
+        }
+}
+# when sidereal-greenwich-mean2 is working, then sidereal-greenwich-apparent2
+# will be exactly the same as above but just changing the GMST function
+
+
+
+#| FAILS, but we can get by with just sidereal-greenwich-mean above,
 #|              so move on for now!!!
 #| sidereal-greenwich-mean2 - formula 12.4, p 88
 #| Returns sidereal time YYYY-MM-DDThh:mm:ssZ at 0 geog longitude.
@@ -208,9 +233,6 @@ sub sidereal-greenwich-mean2( *@dtcomponents, Bool :$u = True, Bool :$j
                            -1/38710000
         ) )
 }
-
-# NOW WRITE TESTS and then write the apparent-sidereal-time
-# routines, which correct for nutation and obliquity
 
 
 ###################################################################

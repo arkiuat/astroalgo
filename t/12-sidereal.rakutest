@@ -4,44 +4,58 @@ use Astro::Time :ALL;
 
 # when mean sidereal time at 0 UT, you have two ways
 # when mean sidereal time at any other time, you have two different ways
+# HOWEVER, the second way (sidereal-greenwich-mean2) isn't working yet
 
-plan 4;
-# plan 8;
-# repeat these tests for *apparent* sidereal time
+plan 5;
 
-#| pp 88, example 12.a, Greenwich mean sidereal time at
-#| 1987 April 10, 0h UT
+# In the first example, the nutation in right ascension (difference between
+# mean and apparent sidereal time) is -0.2317 s,
+#             so we set the abs-tol to 0.01 s.
+# In hours, this is 0.01/3600 == 1/(100 * 60 * 60)
+
+#| pp 88, example 12.a,
 
 #| test 1
-is-approx ut0sidereal-greenwich-mean( 1987, 4, 10 ).rad,
-          Math::Angle.new(:13hour :10min :sec(46.3668)).rad,
-          "GMST 1987-04-10t00Z, method 1";
+#| Greenwich mean sidereal time at 1987 April 10, 0h UT
+is-approx ut0sidereal-greenwich-mean( 1987, 4, 10 ).hour,
+          Math::Angle.new(:13hour :10min :sec(46.3668)).hour,
+          1/(100 * 60 * 60),                    # abs tol 1/100 s (in hours)
+          "mean GST 1987-04-10t00Z, indirect";
 
-#| test 2 XXX FAILS
-todo "we can get by with just the ut0sidereal-greenwich based method for now";
-my $gms19870410 = sidereal-greenwich-mean2( 1987, 4, 10 );
-my $side131046 = Math::Angle.new(:13hour :10min :sec(46.3668));
-is-approx $gms19870410.rad,
-          $side131046.rad,
-          "method 2: " ~ $side131046.hms ~ " == " ~ $gms19870410.hms;
+#| test 2
+#| Greenwich apparent sidereal time at 1987 April 10, 0h UT
+is-approx sidereal-greenwich-apparent( 1987, 4, 10 ).hour,
+          Math::Angle.new(:13hour :10min :sec(46.1351)).hour,
+          1/(100 * 60 * 60),                    # abs tol 1/100 s (in hours)
+          "apparent GST 1987-04-10t00Z, indirect";
 
-
-#| pp 89, example 12.b, Greenwich mean sidereal time at
-#| 1987 April 10, 19:21:00 UT
+#| pp 89, example 12.b,
+# Meeus doesn't give the corresponding apparent sidereal time,
+# so we don't test that here. Make more tests later.
 
 #| test 3
-is-approx sidereal-greenwich-mean( 1987, 4, 10, 19, 21 ).rad,
-          Math::Angle.new(:8hour :34min :sec(57.0896)).rad,
-          "GMST 1987-04-10t19:21Z, method 1";
+#| Greenwich mean sidereal time at 1987 April 10, 19:21:00 UT
+is-approx sidereal-greenwich-mean( 1987, 4, 10, 19, 21 ).hour,
+          Math::Angle.new(:8hour :34min :sec(57.0896)).hour,
+          1/(100 * 60 * 60),                    # abs tol 1/100 s (in hours)
+          "mean GST 1987-04-10t19:21Z, indirect";
 
-#| test 4 XXX FAILS
-todo "we can get by with just the ut0sidereal-greenwich based method for now";
-my $gms19870410101921 = sidereal-greenwich-mean2( 1987, 4, 10, 19, 21 );
-my $side083557 = Math::Angle.new(:8hour :34min :sec(57.0896));
-is-approx $gms19870410101921.rad,
-          $side083557.rad,
-          "method 2: " ~ $side083557.hms ~ " == " ~ $gms19870410101921.hms;
 
+#| test 4                                        (back to p 88, ex 12.a)
+#| Greenwich mean sidereal time at 1987 April 10, 0h UT
+todo "use indirect method for now";
+is-approx sidereal-greenwich-mean2( 1987, 4, 10 ).hour * 3600 % 60,
+          Math::Angle.new(:13hour :10min :sec(46.3668)).hour * 3600 % 60,
+          1/100,                                # abs tol 1/100 s
+          'mean GST apr10t0Z, direct';
+
+#| test 5                                        (back to p 89, ex 12.b)
+#| Greenwich mean sidereal time at 1987 April 10, 19:21:00 UT
+todo "use indirect method for now";
+is-approx sidereal-greenwich-mean2( 1987, 4, 10, 19, 21 ).hour * 3600 % 60,
+          Math::Angle.new(:8hour :34min :sec(57.0896)).hour * 3600 % 60,
+          1/100,                                # abs tol 1/100 s
+          'mean GST apr10t1921Z, direct';
 
 done-testing;
 

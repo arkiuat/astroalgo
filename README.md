@@ -105,18 +105,17 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
-* ch 12, implement apparent sidereal time, and write tests.
-  (Apparent sidereal time requires adding a term based on the nutation
-  in longitude and Earth's obliquity: use the non-IAU1980
-  approximations for this for now.)
+* finish adding equation of time (ch 28) so you can test Astro::Sun
 
-* finish adding equation of time (ch 28) so you can test
+* add functions to get DateTime back from jd and jde
+
+* write additional tests for jde() (more BCE years etc, dates in 1582, etc)
   Astro::Sun::mean-longitude
 
 * improve on rather unsatisfactory handling of ΔT in
   Astro::Time::roman-date() (and jde() for that matter)
 
-* sidereal time & transformation of coordinates
+* finish transformation of coordinates (ch 13)
 
 * write explicit tests for Math::Horner
 
@@ -139,10 +138,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 * ch 50, perigee and apogee of the Moon
 
 * ch 16, atmospheric refraction
-
-* add functions to get DateTime back from jd and jde
-
-* write additional tests for jde() (more BCE years etc, dates in 1582, etc)
 
 * add error checks to warn when near the edge of the range-of-accuracy,
   and to fail when well outside of it.  Provide a :force option
@@ -183,11 +178,6 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   Astro::Moon::mean-longitude(jc(2026,2,3), :f). Only the latter will do the
   rounding specified above.
 
-* rewrite the last two bullet points into a single unified
-  bullet point (and note what you found out about detecting
-  postradix precision on input being difficult in cases like
-  x.0)
-
 * working on code for correct handling of significant figures
   (i. e. eliminating false precision whereever possible) This
   is supposed to end up living under Math::Precision and will
@@ -202,19 +192,26 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   situations in which obtaining the detailed results within the
   interval of interest must be repeated many times).
 
+* rewrite the last four bullet points into a single unified
+  bullet point (and note what you found out about detecting
+  postradix precision on input being difficult in cases like
+  x.0)
+
 ### completed
 
-* adding turns and HMS to Math::Angle
+* add jde(), combining jd() into it as a single sub
+
+* add ∆T functions (both directions) to Astro::Time
+
+* add turns and HMS to Math::Angle
 
 * Math::Horner (implementation only, only implicit tests so far)
 
 * the lower-accuracy version of nutation & obliquity
 
+* implement both mean and apparent sidereal time
+
 * Astro::Moon now gives the long, lat, and distance of the Moon
-
-* add ∆T functions (both directions) to Astro::Time
-
-* add jde(), combining jd() into it as a single sub
 
 * change the horner polynomial functions (and their uses in
   Astro::Moon and possibly Astro::Nutation) so that instead of
