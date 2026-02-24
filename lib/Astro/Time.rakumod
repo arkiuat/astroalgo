@@ -79,19 +79,18 @@ sub jde( Int  $year is copy, Int $month is copy = 1, Real $day is copy = 1,
          Bool :$u = True,     #= means args are UT (not ET)
          Bool :$j is copy     #= means args are Julian calendar (not Gregorian)
 --> Real) is export {
-        if $year < -4712 {
-                fail "Meeus's JD algorithm invalid before 4713 BCE"
-        }
-        sub non-greg-leaps { do with $^y div 100 { 2 - $_ + $_ div 4 } }
+        if $year < -4712 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578141; # 1582 Oct 9
-        my $deltaT  = ( $u ?? deltaT($year, $month) !! 0 );
+        $second += ( $u ?? deltaT($year, $month) !! 0 );
+        $day += ((($second/60) + $minute)/60 + $hour)/24;
+        sub non-greg-leaps { do with $^y div 100 { 2 - $_ + $_ div 4 } }
         if $month < 3 { $year--; $month += 12 }
+
           ( YEARLEN * ($year  + 4716)).floor
         + (MONTHLEN * ($month +    1)).floor
-        +              $day + ((($second/60) + $minute)/60 + $hour)/24
+        +              $day
         + ( $j ?? 0 !! non-greg-leaps($year) )
         - 1524.5
-        + $deltaT
 }
 
 #| backconversion from JD to Roman date (p 63)
