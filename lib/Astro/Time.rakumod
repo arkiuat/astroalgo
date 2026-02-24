@@ -45,11 +45,13 @@ constant MONTHLEN :=      30.6001;
 #| sub jde always returns the JD in ET (AKA TD, TDT, TT), never UT.
 #| has two options :j and :u,
 #|
-#| :u defaults to True and interprets args as UT. If you have
-#| Roman date that is already in ET (as happens in many of
-#| Meeus's examples), you can get the JDE without adding ΔT
-#| twice by supplying :!u; also, if you just want to know the
-#| weekday of a Roman UT datetime, you can call
+#| :u defaults to True and interprets args as UT.
+#| :!u means the args are not in UT, presumably already in ET,
+#| but alternatively you can just think of :!u as meaning "don't
+#| apply delta-tee". In the cases of many of Meeus's examples,
+#| the given Roman datetime is in fact asserted to already be in
+#| ET. Also, if you just want to know the weekday of a Roman UT
+#| datetime, you can call
 #|      day-of-week(jde($y, $m, $d :!u))
 #| but JD in UT like this are never legitimate final results and
 #| should never be printed; here it's only an intermediate
@@ -69,7 +71,7 @@ constant MONTHLEN :=      30.6001;
 #| More unusual calls:
 #|     :!j :!u          Gregorian ET (unusual, forces Greg < 1582)
 #|      :j :!u          Julian-calendar ET (highly unusual)
-sub jde( Int $year is copy, Int $month is copy = 1, Real $day is copy = 1,
+sub jde( Int  $year is copy, Int $month is copy = 1, Real $day is copy = 1,
          Real $hour   is copy = 0,
          Real $minute is copy = 0,
          Real $second is copy = 0,
@@ -79,18 +81,16 @@ sub jde( Int $year is copy, Int $month is copy = 1, Real $day is copy = 1,
         if $year < -4712 {
                 fail "Meeus's JD algorithm invalid before 4713 BCE"
         }
+        sub non-greg-leaps { do with $^y div 100 { 2 - $_ + $_ div 4 } }
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578141; # 1582 Oct 9
-        sub non-greg-leaps {
-                do with $^y div 100 { 2 - $_ + $_ div 4 }
-        }
+        my $deltaT  = ( $u ?? deltaT($year, $month) !! 0 );
         if $month < 3 { $year--; $month += 12 }
-
           ( YEARLEN * ($year  + 4716)).floor
         + (MONTHLEN * ($month +    1)).floor
         +              $day + ((($second/60) + $minute)/60 + $hour)/24
-        - 1524.5
         + ( $j ?? 0 !! non-greg-leaps($year) )
-        + ( $u ?? deltaT($year, $month) !! 0 )
+        - 1524.5
+        + $deltaT
 }
 
 #| backconversion from JD to Roman date (p 63)

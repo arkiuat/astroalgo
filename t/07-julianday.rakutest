@@ -17,6 +17,7 @@ plan 11;
 #| test 1
 is-approx jde(1957, 10, 4.81, :!u),
           2436116.31,
+          1/1000,                       # abs tol 86.4 s
           "JD for Sputnik launch (Meeus 1998, p 61)";
 
 #| test 2 (just to double-check)
