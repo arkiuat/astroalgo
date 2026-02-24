@@ -1,35 +1,21 @@
 unit module Astro::Nutation:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
-# currently the more accurate functions are not working, except
-# for nutation-in-longitude and earth-obliquity-mean (Lasker's
-# formula). For nutation in obliquity and for true obliquity,
-# you'll need to use the function nutation-in-obliquity-linear,
-# which is supposed to be accurate to within a tenth of an
-# arcsecond.
 #
-# Currently, for the single test example I've been working with,
-# we have the following errors in the IAU 1980 theory of
-# nutation (the first two, and fourth), in Lasker's formula
-# (third), and infally in the *approximation* for nutation in
-# longitude, which we'll have to use anyway because it's doing
-# better than the my implementation of the IAU 1980 version.
+# After the initial General documentation section, there are three main
+# sections to this module; search for one of the following section-titles
+# to skip ahead:
 #
-# nutation in longitude         21″     (s/b much less than 1″)
-# nutation in obliquity          7″     (s/b much less than 1″)
-# mean obliquity (Lasker's)      0.25″  (almost good enough)
-# true obliquity                 7″     (clearly not from Lasker's)
-# nutation in longitude, approx  0.21″  (almost good enough)
+#       0. General
+#       1. Wrappers
+#       2. Simple
+#       3. High-precision
+
+###################################
 #
-# Since the total correction for each of the two nutation
-# components is less than 10″, these two errors are completely
-# unacceptable.  Fortunately, the *approximate* nutation in
-# longitude seems to be almost good enough, and the *approximate*
-# nutation in obliquity is passing the test.
+#       0. General
 #
-# Although earth-obliquity-mean-h10 (Lasker's formula) seems almost
-# good enough, earth-obliquity-mean-cubic performs *much* better for the
-# single example. Need more examples to test.
+###################################
 
 =begin comment
 Ch 22,  Nutation and Earth's Obliquity (Meeus 1998)
@@ -49,6 +35,7 @@ This module contains functions for computing
         Δψ      nutation in longitude
         Δε      nutation in obliquity
         ε0      Earth's mean obliquity (to which Δε is applied)
+        ε       Earth's true obliquity (ε0 + Δε)
 
 First we give the low-precision functions for these, but at the
 end of the module we attempt an implementation of Meeus's version
@@ -62,12 +49,49 @@ a formula calls for Julian-millennia (or even myriennia), we use Julian
 centuries as the argument and make the adjustment (/=10 or /=100)
 internally to the function implementing the formula.
 
+Currently the more accurate functions are not working, except
+for nutation-in-longitude and earth-obliquity-mean (Lasker's
+formula). For nutation in obliquity and for true obliquity,
+currently use the function nutation-in-obliquity-linear,
+which is supposed to be accurate to within a tenth of an
+arcsecond.
+
+As of Feb 2026, for the single test example I've been working with,
+we have the following errors in the IAU 1980 theory of
+nutation (the first two, and fourth), in Lasker's formula
+(third), and infally in the *approximation* for nutation in
+longitude, which we'll have to use anyway because it's doing
+better than the my implementation of the IAU 1980 version.
+
+nutation in longitude         21″     (s/b much less than 1″)
+nutation in obliquity          7″     (s/b much less than 1″)
+mean obliquity (Lasker's)      0.25″  (almost good enough)
+true obliquity                 7″     (clearly not from Lasker's)
+nutation in longitude, approx  0.21″  (almost good enough)
+
+Since the total correction for each of the two nutation
+components is less than 10″, these two errors are completely
+unacceptable.  Fortunately, the *approximate* nutation in
+longitude seems to be almost good enough, and the *approximate*
+nutation in obliquity is passing the test.
+
+Although earth-obliquity-mean-h10 (Lasker's formula) seems almost
+good enough, earth-obliquity-mean-cubic performs *much* better for the
+single example. Need more examples to test.
 =end comment
 
-#| define the next three subs to call the currently most acceptable
-#| versions, which as of 2026 February are the "low-precision"
-#| ones, as my implementations of Lasker's formula and the AU
-#| 1980 theory of notation are both still buggy.
+###################################
+#
+#       1. Wrappers
+#
+###################################
+
+=begin comment
+Define the next three subs to call the currently most acceptable
+versions, which as of 2026 February are the "low-precision" ones,
+as my implementations of Lasker's formula and the AU 1980 theory
+of notation are both still buggy.
+=end comment
 
 sub nutation-in-longitude( Real $jc --> Math::Angle ) is export {
         nutation-in-longitude-linear( $jc )
@@ -99,39 +123,46 @@ sub earth-obliquity-true( Real $jc,  :$force = False
       + nutation-in-obliquity( $jc )
 }
 
-################################################################################
+
+###################################
 #
-## imprecise nutation, which gives the following accuracy:
-#    nutation in longitude (Δψ): 0.5 arcminutes ( 2 microrad, 400 nanoturns)
-#    nutation in obliquity (Δε): 0.1 arcminutes ( 500 nanorad, 80 nanoturns)
+#       2. Simple
+#
+###################################
 
 =begin comment
+Meeus tells us that the functions in this section give the following
+accuracy:
+  nutation in longitude (Δψ): 0.5 arcminutes ( 2 microrad, 400 nanoturns)
+  nutation in obliquity (Δε): 0.1 arcminutes ( 500 nanorad, 80 nanoturns)
+
 To compute Δψ and Δε, the low-precision functions use approximations
 of the longitude of Moon's northward node and of the Sun's and Moon's
 longitude. These semi-duplicate functions that exist elsewhere, so we
 document some of the resemblances below.
 
-Probably should move sun-longitude-mean into Astro::Sun and distinguish
+We should probably move sun-longitude-mean into Astro::Sun and distinguish
 it as Astro::Sun::longitude-mean-linear. Astro::Sun::longitude-mean (the
 quintic) is
         norm-deg( hquintic($jc, 280.4664567, 360007.6982779,
         0.03032028,1/49931,-1/15300,-1/2000000)))
 
-Also should move moon-longitude-mean to Astro::Moon::longitude-mean-linear.
+We should also probably move & rename moon-longitude-mean to
+Astro::Moon::longitude-mean-linear.
 Astro::Moon::longitude-mean (the quartic) is
         norm-deg(hquartic( $jc, 218.3164477, 481267.88123421,
         -0.0015786, 1/538841, 1/65194000))
 
-So far, the routines in Astro::Moon do not require the longitude of the
-Moon's northward node, but get by with only the Moon's argument of latitude
-(the angle between node and Moon), so there is no outside parallel to the two
-node-longitude subroutines in this module.
+So far, the routines in Astro::Moon do not require the longitude
+of the Moon's northward node, but get by with only the Moon's
+argument of latitude (the angle between node and Moon), so there
+is no outside parallel to the two node-longitude subroutines in
+this module.
+
+QUESTION: Do these first three not need to be normalized? Why aren't we
+calling norm-deg on these horner polynomials here? XXX
 
 =end comment
-
-
-# Do these not need to be normalized? Why aren't we calling norm-deg on
-# these horner polynomials here?
 
 #| Ω    longitude of Moon's ascending node, measured from mean equinox of date
 #|      (less precise version) p 144
@@ -211,21 +242,20 @@ sub earth-obliquity-true-cubic( Real $jc --> Math::Angle ) is export {
         earth-obliquity-mean-cubic($jc) + nutation-in-obliquity-linear($jc)
 }
 
-####################################################################
+###################################
 #
-#       IAU 1980 Theory of Nutation
+#       3. High-precision
 #
-####################################################################
+###################################
 
-=begin comment 
+=begin comment
 Implementation of the 1980 IAU theory of nutation
 
-The 1980 IAU theory of nutation
-gives coefficients in units of 100 mas (microarcseconds,
-i.e. 0.0001″, approximately half a nanoradian or 80 picoturns),
-and so presumably yields a similar degree of accuracy. This theory
-gives Δψ (nutation in longitude) as a sum of 106 sines and Δε
-(nutation in obliquity) as a sum of 106 cosines.
+The 1980 IAU theory of nutation gives coefficients in units of 100
+mas (microarcseconds, i.e.  0.0001″, approximately half a nanoradian
+or 80 picoturns), and so presumably yields a similar degree of
+accuracy. This theory gives Δψ (nutation in longitude) as a sum
+of 106 sines and Δε (nutation in obliquity) as a sum of 106 cosines.
 
 Each of these 212 trig-function terms comprises
 
@@ -258,6 +288,18 @@ second element as the multiplier of T and the first element as a constant
 term added to that result. The sines (making up Δψ) and the cosines (making
 up Δε) each have their own table for this purpose.
 
+The five astronomical functions entering into argument of the 212 terms
+
+   moon-from-sun-mean:          $D, the mean elongation (between Sun and Moon)
+   earth-from-perihelion-mean:  $M, Sun's mean anomaly
+   moon-from-perigee-mean:      $Mp, Moon's mean anomaly
+   moon-from-node-mean:         $F, Moon's argument of latitude
+   node-longitude:              $O, longitude of Moon's northward node
+
+Many of these are (usually lower-precision) near-duplicates of similar
+functions defined in Astro::Moon, the content of which in
+shown in the comment for each.
+
 In this implementation we construct the coefficient of the trigfxn as
   hlinear( $jc, |@$_ )
 and we construct the argument of the trigfxn as
@@ -265,20 +307,6 @@ and we construct the argument of the trigfxn as
 where @$_ is the appropriate subrow of @NUTATION-COEFFS.
 
 =end comment
-
-#######
-# The five astronomical functions entering into argument of the 212 terms
-#
-#    moon-from-sun-mean, the mean elongation (between Sun and Moon)
-#    earth-from-perihelion-mean, Sun's mean anomaly
-#    moon-from-perigee-mean, Moon's mean anomaly
-#    moon-from-node-mean, Moon's argument of latitude
-#    node-longitude, longitude of Moon's northward node
-#
-# Many of these are (usually lower-precision) near-duplicates of similar
-# functions defined in Astro::Moon, the content of which in
-# shown in the comment for each.
-
 
 #| D : mean elongation (p 144, Moon-Sun angle); similar to cubic terms of
 #| Astro::Moon::moon-from-sun-mean, which is quartic, shown here:
@@ -520,13 +548,13 @@ sub nutation( Real $jc, Int $index, @angles = nutation-factors($jc)
         my $sum = 0;
         for ( (@coefficient Z @argument).sort({$^a[0].abs <=> $^b[0].abs}) ) {
                 next unless $_[0];
-                $sum += ( $_[0] * &trigfxn( $_[1]) )
+                $sum += $_[0] * &trigfxn( $_[1] )
         }
         norm-sec( $sum / 10000 )
 }
 
 #  Δψ & Δε : the parameter @angles is provided so that we don't compute
-#  all the nutation factors twice here
+#  the nutation factors twice here
 sub nutation-components( Real $jc, @angles = nutation-factors($jc)
 --> List ) is export {
         nutation( $jc, 1, @angles ),     #  Δψ
@@ -544,11 +572,6 @@ sub nutation-in-obliquity-iau1980( Real $jc, @angles = nutation-factors($jc)
 --> Math::Angle ) is export {
         nutation( $jc, 2, @angles )
 }
-
-########
-#   Earth's obliquity is the angle made by the equator to the ecliptic.
-#   First we obtain the angle of the mean equator, ε0, which ignores
-#   nutation. From this we can can obtain ε, the angle of the true equator
 
 # We make use of the same MEAN-OBLIQUITY-BASIS constant given above.
 
@@ -582,5 +605,4 @@ sub earth-obliquity-true-h10iau( $jc --> Math::Angle ) is export {
         earth-obliquity-mean-h10($jc) + nutation-in-obliquity-iau1980($jc)
 }
 
-### 
 # vi: expandtab shiftwidth=8
