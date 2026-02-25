@@ -80,7 +80,7 @@ sub jde( Int  $year is copy, Int $month is copy = 1, Real $day is copy = 1,
          Bool :$j is copy     #= means args are Julian calendar (not Gregorian)
 --> Real) is export {
         if $year < -4712 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
-        $second += deltaT($year, $month) if $u;
+        $second -= deltaT($year, $month) if $u;
         $day += ((($second/60) + $minute)/60 + $hour)/24;
         $j //= $year*YEARLEN + $month*MONTHLEN + $day < 578141; # 1582 Oct 9
         sub non-greg-leaps { do with $^y div 100 { $_ - $_ div 4 - 2 } }
@@ -124,11 +124,14 @@ sub roman-date( Real $jd is copy,
         my $d   =  $doy -    ($M * MONTHLEN).floor + $DF;
         my $m   =   $M  - ($M < 14 ??    1 !!   13);
         my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);
-        #| because we can't currently figure ΔT directly from JDE XXX
+        #| because we can't currently figure ΔT directly from JDE
         if $u { return roman-date($jd + $DF - deltaT($y, $m), :!u) }
         # look at the Sauter source, I think we can get it easily from there
+        my $h  = ($d  % 1) * 24;        # BUG $h is coming out off-by-12 XXX
+        my $mi = ($h  % 1) * 60;
+        my $s  = ($mi % 1) * 60;
 
-        $y, $m, $d;
+        $y, $m, $d.floor, $h.floor, $mi.floor, $s;
 }
 
 #| I would like to deprecate this function, because all the subs

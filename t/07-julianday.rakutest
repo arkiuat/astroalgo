@@ -64,19 +64,20 @@ certainly add to a .rakutest file in /xt
 # tests 5 through 10 in Meeus explicitly do not apply ΔT
 
 #| tests 5, 6 (from example 7.c)
-($year, $month, $day) = roman-date(2436116.31, :!u);
-is join('-', $year, $month), '1957-10', 'roman date 1, 1957 October';
-is-approx $day, 4.81, 'roman date 1, October 4.81';
+my ($y, $mo, $dy, $hr, $mi, $se) = roman-date(2436116.31, :!u);
+is join('-', $y, $mo), '1957-10', 'roman date 1, 1957 October';
+is-approx $dy+(($se/60 + $mi)/60 + $hr)/24, 4.81, 'roman date 1, October 4.81';
+
 
 #| tests 7, 8 (from exercise after example 7.c)
-($year, $month, $day) = roman-date(1842713.0, :!u);
-is join('-', $year, $month), '333-1', 'roman date 2, CE 333 January';
-is-approx $day, 27.5, 'roman date 2, January 27.5';
+($y, $mo, $dy, $hr, $mi, $se) = roman-date(1842713.0, :!u);
+is join('-', $y, $mo), '333-1', 'roman date 2, CE 333 January';
+is-approx $dy+(($se/60 + $mi)/60 + $hr)/24, 27.5, 'roman date 2, January 27.5';
 
 #| tests 9, 10 (from exercise after example 7.c)
-($year, $month, $day) = roman-date(1507900.13, :!u);
-is join('-', $year, $month), '-584-5', 'roman date 3, BCE 585 May';
-is-approx $day, 28.63, 'roman date 3, May 28.63';
+($y, $mo, $dy, $hr, $mi, $se) = roman-date(1507900.13, :!u);
+is join('-', $y, $mo), '-584-5', 'roman date 3, BCE 585 May';
+is-approx $dy+(($se/60 + $mi)/60 + $hr)/24, 28.63, 'roman date 3, May 28.63';
 
 
 #| test 11

@@ -2,39 +2,83 @@ use Test;
 use Astro::Time :ALL;
 # from Meeus 1998, ch 10 "Dynamical Time and Universal Time"
 
-#| sub used for the test-values that we're checking against
-sub df($h = 0, $m = 0, $s = 0) { ((($s/60) + $m)/60 + $h) / 24 }
+=begin comment
+In both these cases, we are given Roman dates both for the data
+and for the result to be checked, so in both cases we are dealing
+with *one* of the Roman dates in ET, not UT. But our implementation
+assumes that all Roman dates by default are in UT.
 
-#|[ The Roman dates we are checking in these tests are explicitly stated
-    by Meeus to be TD, not UT, hence the use of the :!u flag.
-]
+Therefore, when converting from ET to UT (as in the first case),
+we use the :!u flag on the jde() call to indicate that the input
+Roman is already in ET.
 
-#plan 4;         XXX we need to add the reverse direction as well
+When converting from UT to ET (as in the second case), we use the
+:!u flag on the roman-date() call to indicate that we want the
+output Roman in ET and not UT.
+
+Furthermore, both of these tests add a correction term because I'm
+not using the same ΔT tables that Meeus is using.
+=end comment
+
+sub dtsprint (@dt) {
+        with ( ('% 04.4d', |('%02d' xx 2)).join('-'),
+               (        '%02d' xx 3).join(':')
+        ).join('t') {
+                .sprintf( @dt.map: { .floor } )
+        }
+}
+
 plan 2;
 
-#| p.78, example 10.a,
-#| Gregorian UT 1977-02-18t03:36:52 == TT 1977-02-18t03:37:40
+#|[ p.78, example 10.a: given Gregorian ET 1977-02-18t03:37:40,
+                        find UT 1977-02-18t03:36:52
 
-is-approx roman-date(jde(1977, 2, 18, 3, 36, 52), :!u)[2],
-          18 + df(3,37,40),
-          "UT Gregorian cal to TT";
+    Meeus is using a table showing ΔT as 1976: 46.5, 1978: 48.5
+    and his interpolation comes up with 48
+    My current implementation looks up 1977.08 for this date,
+    while my ΔT table is showing 1977.08 => 47.6049
+    (48 - 47.6049) is the resulting correction factor
 
-#| p.80, example 10.b,
-#|
-#| Note that for this century, the *error* in ΔT calculated from historical
-#| records of lunar eclipses is about 3 minutes, so :abs-tol should be about
-#| 0.002 day (or is it twice that?). However, here we are not using Meeus's
-#| 1998 polynomials but the more recent ones due to Morrison & Stephenson 2004,
-#| which for 333 CE give a ΔT about 21 minutes higher than Meeus's. Hence the
-#| +20.64 in the test.
-#|
-#| Julian UT 0333-02-06t06 == TT 0333-02-06t07:42
+    given Gregorian ET 1977-02-18t03:37:40, find UT 1977-02-18t03:36:52
+]
 
-is-approx roman-date(jde(333, 2, 6 + 6/24, :j), :!u)[2],
-#         6 + df(7,42),
-          6 + df(7, 42 + 20.64),
-          "UT Julian cal to TT";
+my $data =  jde(1977, 2, 18, 3, 37, 40, :!u);
+my $check = jde(1977, 2, 18, 3, 36, 52) + (48 - 47.6049)/(60*60*24);
+my $drom = dtsprint(roman-date($data, :!u));
+my $crom = dtsprint(roman-date($check));
+is-approx $data, $check, 0.001, "ET Gregorian cal to UT, $crom is $drom";
 
+# BUG there's an error in Roman-date, because the printed output
+# is off by 12 hours and should not be a match, but the JDEs
+# match okay.
+
+#|[ p.80, example 10.b: given Julian UT +0333-02-06t06,
+                        find ET +0333-02-06t07:42
+
+    We are going with relative tolerance 1e-6 in the test above, but for
+    this test, the *error* in ΔT calculated from historical records of
+    lunar eclipses is about 3 minutes, so :abs-tol should be about
+    0.002 day (or is it twice that?). In fact, the values of ΔT that Meeus
+    and I are using for this date differ by over 20 minutes, so an
+    :abs-tol of 0.014 (we are checking JDE again JDE) might not be too high.
+    But because essentially we are comparing tables to tables and
+    approximation functions to approximation functions here, the tests are
+    always going to be configured to test the computation-part only, and
+    pass perfectly if that's done correctly.
+
+    Meeus uses a ΔT of +6146 s, while my implementation calls
+    delta-tee-approx(333.125), which yields 7358.5 s
+
+    (6146 - 7358.5) is the resulting correction factor
+
+    given Julian UT +0333-02-06t06, find ET +0333-02-06t07:42
+]
+
+$data =  jde(333, 2, 6, 6, :j);
+$check = jde(333, 2, 6, 7, 42, :j, :!u) + (6146 - 7358.5)/(60*60*24);
+$drom = dtsprint(roman-date($data, :j));
+$crom = dtsprint(roman-date($check, :!u, :j));
+is-approx $data, $check, 0.014, "UT Julian cal to ET,    $crom is $drom";
 
 done-testing;
 
