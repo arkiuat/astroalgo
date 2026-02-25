@@ -46,7 +46,7 @@ my $data =  jde(1977, 2, 18, 3, 37, 40, :!u);
 my $check = jde(1977, 2, 18, 3, 36, 52) + (48 - 47.6049)/(60*60*24);
 my $drom = dtsprint(roman-date($data, :!u));
 my $crom = dtsprint(roman-date($check));
-is-approx $data, $check, 0.001, "ET Gregorian cal to UT, $crom is $drom";
+is-approx $data, $check, 0.001, "ET Gregorian cal to UT,\n$crom is\n$drom";
 
 # BUG there's an error in Roman-date, because the printed output
 # is off by 12 hours and should not be a match, but the JDEs
@@ -78,7 +78,7 @@ $data =  jde(333, 2, 6, 6, :j);
 $check = jde(333, 2, 6, 7, 42, :j, :!u) + (6146 - 7358.5)/(60*60*24);
 $drom = dtsprint(roman-date($data, :j));
 $crom = dtsprint(roman-date($check, :!u, :j));
-is-approx $data, $check, 0.014, "UT Julian cal to ET,    $crom is $drom";
+is-approx $data, $check, 0.014, "UT Julian cal to ET,\n$crom is\n$drom";
 
 done-testing;
 

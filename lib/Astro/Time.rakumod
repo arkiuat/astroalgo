@@ -109,6 +109,7 @@ sub roman-date( Real $jd is copy,
                 Bool :$u = True,     #= subtract ΔT (convert ET to UT)
                 Bool :$j is copy     #= output Julian-calendar (not Gregorian)
 --> List ) is export {
+        $j //= $jd < 2299161; # 1582 Oct, julian 5th, gregorian 15th
         if $jd < 0 { fail "Meeus's JD algorithm invalid before 4713 BCE" }
         my $DF; ($jd, $DF) = do with $jd + 0.5 { .floor, $_ % 1 }
         sub non-greg-leaps {
@@ -116,7 +117,6 @@ sub roman-date( Real $jd is copy,
                         1 + $_ - $_ div 4
                 }
         }
-        $j //= $jd < 2299161; # 1582 Oct, julian 5th, gregorian 15th
         my $J = $jd + 1524 + ($j ?? 0 !! non-greg-leaps($jd));
         my $Y   = (($J  - 122.1) /  YEARLEN).floor;   #= div won't work here
         my $doy =   $J  -    ($Y *  YEARLEN).floor;
@@ -125,12 +125,12 @@ sub roman-date( Real $jd is copy,
         my $m   =   $M  - ($M < 14 ??    1 !!   13);
         my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);
         #| because we can't currently figure ΔT directly from JDE
+        #| but this is introducing the off-by-12-hour bug
         if $u { return roman-date($jd + $DF - deltaT($y, $m), :!u) }
         # look at the Sauter source, I think we can get it easily from there
         my $h  = ($d  % 1) * 24;        # BUG $h is coming out off-by-12 XXX
         my $mi = ($h  % 1) * 60;
         my $s  = ($mi % 1) * 60;
-
         $y, $m, $d.floor, $h.floor, $mi.floor, $s;
 }
 
