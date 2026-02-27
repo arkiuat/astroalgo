@@ -105,6 +105,17 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* change ∆T tables to enable direct lookup either from given JDE
+  or given Roman date. https://maia.usno.navy.mil/products/deltaT
+  supports three formats:
+  * monthly since 1973: given for the 1st of each, so we can get exact JDE
+  * historic 1657-1973: given for each half year, so similar
+  * long-term 2022.5 - 2033.75: mostly predicted, given quarterly
+
+* fix bug in roman-date (which comes from the delta-t lookup,
+  which is why I want to reconfigure the delta-t tables as above
+  first)
+
 * finish adding equation of time (ch 28) so you can test Astro::Sun
 
 * add functions to get DateTime back from jd and jde

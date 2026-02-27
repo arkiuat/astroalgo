@@ -124,10 +124,12 @@ sub roman-date( Real $jd is copy,
         my $d   =  $doy -    ($M * MONTHLEN).floor + $DF;
         my $m   =   $M  - ($M < 14 ??    1 !!   13);
         my $y   =   $Y  - ($m >  2 ?? 4716 !! 4715);
-        #| because we can't currently figure ΔT directly from JDE
-        #| but this is introducing the off-by-12-hour bug
+       #| because we can't currently figure ΔT directly from JDE
+       #| but this is introducing the off-by-12-hour bug
         if $u { return roman-date($jd + $DF - deltaT($y, $m), :!u) }
         # look at the Sauter source, I think we can get it easily from there
+        # long-term solution: our tables need to be indexed both
+        # by Roman year (as now) *and* by JDE
         my $h  = ($d  % 1) * 24;        # BUG $h is coming out off-by-12 XXX
         my $mi = ($h  % 1) * 60;
         my $s  = ($mi % 1) * 60;
