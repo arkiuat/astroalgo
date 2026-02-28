@@ -1,6 +1,11 @@
 unit module Astro::Nutation:ver<0.1.0>:auth<codeberg:arkiuat>:api<0>;
 use Math::Angle;
 use Math::Horner;
+# I just found a much better online presentation of the 1980
+# theory that also presents the IAU's 2000 theory, which I had
+# not known about before today:
+# https://www.neoprogrammics.com/nutations/index.php
+#
 #
 # After the initial General documentation section, there are three main
 # sections to this module; search for one of the following section-titles
