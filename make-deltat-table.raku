@@ -1,28 +1,21 @@
 #!/usr/bin/env raku
 use Astro::Time;
+# mv this to /bin when done working on it
 
 # TODOs
 
-# 5. Next, we'll want a parallel hash keyed by the JDE equivalent
-#    to the Rat roman-year key discussed above. Note that
-#    ultimately we will be looking up values by the JDE keys from
-#    the ET side, so we want to apply the :u flag to
-#    jde(), but at first we'll be doing that with our old tables.
-#    Might need a couple of bootstrapping cycles for the JDE keys
-#    to settle to stable values. (Sauter and the Observtory
+# 6. Next, we'll want a parallel hash keyed by the JD equivalent
+#    to the Rat roman-year key discussed above. Note that these
+#    are all UT JDs, but delta-tee is small enough compared to
+#    the interpolation gaps that we can pretend that JD = JDE.
+#    (Sauter and the Observtory
 #    quarterlies already provide JDEs; we probably want to take a
-#    look at the comparison before discarding them: they should at
-#    least approximately match if the source JDs are in UT, but they
-#    might match exactly when the source JDs are all JDEs. Note
-#    that the Observatory quarterly JDs are actually MJDs, off
-#    by 2400_000.5)
+#    look at the comparison before discarding them.
 
-# 6. Finally we *might* want two arrays of ranges with the
+# 7. Finally we *might* want two arrays of ranges with the
 #    value of each array entry being a list of keys available
 #    within that range so that we don't need to sort *all* the
 #    keys everytime we look something up. But that's for later.
-
-# 7. write out the two HoH tables in neat Raku code, using sprintf
 
 my $pre = 'resources/sources/';
 my $monthly    = $pre ~ 'deltat.data';                # +1973 to +2026 O
@@ -31,7 +24,8 @@ my $quarterly  = $pre ~ 'deltat.preds';               # +2022 to +2033 O
 my $sauter     = $pre ~ 'deltat-sauter.source';       # -0999 to +2999 S
 my $jirkaj     = $pre ~ 'deltat-jirkaj.source';       # -2000 to +2019 J
 
-enum Source <Obs Sau Jir Jde>;    # us naval Observatory, Sauter, Jirkaj, jdE
+# us naval Observatory, Sauter, Jirkaj, jdE
+enum Source <Obs Sau Jir Jde Jd2>;
 
 my %d;          #= sort keys on .Rat: %d.keys.sort({.Rat})
 
@@ -43,29 +37,91 @@ for $quarterly.IO.lines[1..*].map({[ .words ]}) {
 }
 for $semiannual.IO.lines[2..*].map({[ .words ]}) {
         %d{.[0].Rat}{Obs} = .[1];
+        given .[0] {
+                when $_ %% 1 {
+                        %d{.[0].Rat}{Jd2} = jde(.[0].Int, 1, :!u)
+                }
+                default {
+                        %d{.[0].Rat}{Jd2} = jde(.[0].Int, 7, :!u)
+                }
+        }
 }
-# later: need to get JDE from the roman half-year given here
+# check to see if JD matches Sauter's where they overlap
 
 for $monthly.IO.lines.map({[ .words ]}) {
-        %d{(.[0] + (.[1] - 1)/12).round(0.01).Rat}{Obs} = .[3];
+        %d{(.[0] + (.[1] - 1)/12).round(0.01).Rat}{Obs, Jd2}
+        = .[3], jde(.[0].Int, .[1].Int, :!u);
 }
-# later: need to get JDE from the roman-date given here
+# check to see if JD matches Sauter's where they overlap
 
 for $sauter.IO.lines.map({[ .words ]}) {
         %d{.[0].Rat}{Sau, Jde} = .[1], .[2];
 }
+# check to see if these JDs conflict with those generated for
+# $semiannual and $monthly
+
 
 # these are given with only 1-minute precision, not 1-second:
 # completely useless in 20th and 21st c, but useful for comparison
-# at very remote dates
+# at very remote dates (except that they're all just second-hand
+# results from Meeus's old-school polynomials)
 for $jirkaj.IO.lines[6..*].map({[ .words ]}) {
-        my $year = .[0] * (.[1] eq 'BC' ?? -1 !! 1);
+        my $year = .[1] eq 'BC' ?? 1 - .[0] !! .[0].Int;
         my ($hr, $min) = .[2].split(':');
         %d{$year}{Jir} = $hr.Int * 3600 + $min.Int * 60
 }
-# later: need to get JDE from the roman half-year given here
 
-repl;
+#| filter out redundant jirkaj-only entries and add JDs
+#| XXX THIS IS DEFINITELY NOT WORKING CORRECTLY YET
+my @jironly = %d.keys.grep({
+        %d{$_}<Jir>.defined and %d{$_}<Sau Obs>.none.defined
+});
+my %dupjir = @jironly.classify({ %d{$_}<Jir> });
+my %seen;
+for @jironly.sort({.Rat}) -> $base {
+        next if %seen{$base};
+        %seen{$base}++;
+        my @years; @years.push: $base;
+        my $y = $base;
+        while ++$y (elem) %dupjir{%d{$base}<Jir>} {
+                %seen{$y}++;
+                @years.push: $y;
+        }
+        with @years[floor @years.elems/2] -> $keep {
+                for @years.grep(* != $keep) {
+                        %d{$_}:delete
+                }
+                %d{$keep}<Jd2> = jde($keep.Int, 1, :!u)
+        }
+}
+
+# print out neat table of all
+for %d.keys.sort({.Rat}) -> $k {
+        my $r = '% 8.2f'.sprintf: $k;
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        $r ~= do with %d{$k}<Jde> // %d{$k}<Jd2> { '% 11.1f'.sprintf: $_ }
+                             else { '% 11s'.sprintf: '' };
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        $r ~= do with %d{$k}<Obs> { '% 9.4f'.sprintf: $_ }
+                             else { '% 9s'.sprintf: '' };
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        $r ~= do with %d{$k}<Sau> { '% 10.2f'.sprintf: $_ }
+                             else { '% 10s'.sprintf: '' };
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        unless 1656 < $k < 2039 {
+                $r ~= do with %d{$k}<Jir> { '% 7d'.sprintf: $_ }
+        }
+        print $r.trim-trailing, "\n";
+}
+
 
 # for example:
 #                 say $_, "\t", %d{$_} for 2020.0, 2020.25 ... 2028
@@ -103,6 +159,12 @@ repl;
 # 4. The result is a hash of hashes, the outer hash keyed on Rat
 #    roman year, and the inner hashes keyed on <O J S>. The
 #    values in the inner hashes are delta-tees.
+#    DONE
+
+# 5. Next write out the HoH table in neat Raku code, using sprintf,
+#    because that will make step 6 a lot easier (figuring out where
+#    precomputed JDEs are missing and can be generated without
+#    checking against the value that we're overwriting).
 #    DONE
 
 =begin comment
