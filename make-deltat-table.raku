@@ -3,29 +3,6 @@ use Astro::Time;
 
 # TODOs
 
-# 1. build a hash, with keys of form Int + any of the following:
-#    .0, .5, .25, .75, .08, .17, .33, .42, .58, .67, .83, .92
-#    These represent Roman years with a fractional part, and are
-#    sorted on ({.Rat}). Also use .Rat on intake to prevent
-#    trailing zeros on the stringified keys.
-
-# 2. Most of the keys can be used directly (once .Rat is
-#    applied). For the monthlies, the intake formula is
-#       $key = ($year + ($month - 1)/12).round(0.01).Rat
-
-# 3. Each value has two components, a source tag and a delta-tee.
-#    Source tags are O, J, S. Where O values overlap (there are
-#    three different O tables), we discard quarterlies and
-#    semiannuals in favor of monthlies. (That is, ingest the
-#    quarterlies and semiannuals first, and then overwrite any
-#    collisions with the monthly values.)
-#       monthlies overlap quarterlies 2022-2026
-#       monthlies overlap semiannuals 1973-1984
-
-# 4. The result is a hash of hashes, the outer hash keyed on Rat
-#    roman year, and the inner hashes keyed on <O J S>. The
-#    values in the inner hashes are delta-tees.
-
 # 5. Next, we'll want a parallel hash keyed by the JDE equivalent
 #    to the Rat roman-year key discussed above. Note that
 #    ultimately we will be looking up values by the JDE keys from
@@ -40,7 +17,7 @@ use Astro::Time;
 #    that the Observatory quarterly JDs are actually MJDs, off
 #    by 2400_000.5)
 
-# 6. Finally we'll probably want two arrays of ranges with the
+# 6. Finally we *might* want two arrays of ranges with the
 #    value of each array entry being a list of keys available
 #    within that range so that we don't need to sort *all* the
 #    keys everytime we look something up. But that's for later.
@@ -48,67 +25,85 @@ use Astro::Time;
 # 7. write out the two HoH tables in neat Raku code, using sprintf
 
 my $pre = 'resources/sources/';
+my $monthly    = $pre ~ 'deltat.data';                # +1973 to +2026 O
+my $semiannual = $pre ~ 'historic_deltat.data';       # +1657 to +1984 O
+my $quarterly  = $pre ~ 'deltat.preds';               # +2022 to +2033 O
+my $sauter     = $pre ~ 'deltat-sauter.source';       # -0999 to +2999 S
+my $jirkaj     = $pre ~ 'deltat-jirkaj.source';       # -2000 to +2019 J
 
-my $quarterly  = $pre ~ 'deltat.preds';               # +2022 to +2033
-# convert MJD to JD, reorder to [year, JD, deltaT], discard extra fields
-# also need to get JDE from the roman quarter-year given here
-my @q = $quarterly.IO.lines[1..*].map({ [ .words ] })
-                  .map:{[ .[1].Rat, .[0]+2400_000.5, .[2]  ]};
+enum Source <Obs Sau Jir Jde>;    # us naval Observatory, Sauter, Jirkaj, jdE
 
-my $semiannual = $pre ~ 'historic_deltat.data';       # +1657 to +1984
-# also need to get JDE from the roman half-year given here
-my @h = $semiannual.IO.lines[2..*].map({[ .words ]})
-                   .map:{[ .[0].Rat, .[1] ]};
-my @h0 = @h[  0..287];  # 1657 to 1800
-my @h1 = @h[288..585];  # 1801 to 1949
-my @h2 = @h[586..631];  # 1950 to 1972
-my @h3 = @h[632..*];    # 1973 to 1984
+my %d;          #= sort keys on .Rat: %d.keys.sort({.Rat})
 
-my $monthly    = $pre ~ 'deltat.data';                # +1973 to +2026
-# also need to get JDE from the roman-date given here
-my @m = $monthly.IO.lines.map({[ .words ]});
-my @m1 = @m[0..130];    # 1973 to 1983
-my @m2 = @m[131..562];  # 1984 to 2019
-my @m3 = @m[563..*];    # 2020 to 2026
+# we need to load semiannual & quarterly *before* monthly,
+# so the monthly values can override those where they overlap
 
-my $sauter     = $pre ~ 'deltat-sauter.source';       # -0999 to +2999
-# reorder to year, JD, deltaT
-my @s = $sauter.IO.lines.map({[ .words ]})
-               .map:{[ .[0], .[2], .[1] ]};
-my @s0 = @s[  0.. 37];  # one per century, -2000 to 1600
-my @s1 = @s[ 38.. 42];  # one per decade,   1610 to 1650
-my @s2 = @s[ 43.. 57];  # one per decade,   1660 to 1800
-my @s3 = @s[ 58..206];  # one per year,     1801 to 1949
-my @s4 = @s[207..252];  # twice per year,   1950 to 1972
-my @s5 = @s[253..274];  # twice per year,   1973 to 1983
-my @s6 = @s[275..*];    # twice per year,   1984 to 2019
+for $quarterly.IO.lines[1..*].map({[ .words ]}) {
+        %d{.[1].Rat}{Obs, Jde} = .[2], .[0] + 2400_000.5;
+}
+for $semiannual.IO.lines[2..*].map({[ .words ]}) {
+        %d{.[0].Rat}{Obs} = .[1];
+}
+# later: need to get JDE from the roman half-year given here
 
-my $jirkaj     = $pre ~ 'deltat-jirkaj.source';       # -2000 to +2019
-# drop header, map BCE years to negative years,
-#              change HH:MM to seconds only
-# also need to get JDE from the roman half-year given here
-my @j = $jirkaj.IO.lines[6..*].map({[ .words ]})
-               .map({[ .[0] * (.[1] eq 'BC' ?? -1 !! 1), .[2] ]})
-               .map({[ .[0], |.[1].split(':') ]})
-               .map:{[ .[0], .[1].Int * 3600 + .[2].Int * 60 ]};
-my @j0 = @j[0..2608];           # -2000 to 1609 annual
-my @j1 = @j[2609..2655];        # 1610 to 1656  annual
-my @j2 = @j[2656..2799];        # 1657 to 1800  annual
-my @j3 = @j[2800..2948];        # 1801 to 1949  annual
-my @j4 = @j[2949..2971];        # 1950 to 1972  annual
-my @j5 = @j[2972..2982];        # 1973 to 1983  annual
-my @j6 = @j[2983..3018];        # 1984 to 2019  annual
-my @j7 = @j[3019..3025];        # 2020 to 2026  annual
-my @j8 = @j[3026..3032];        # 2027 to 2033  annual
-my @j9 = @j[3033..*];           # 2034 to 3000  annual
-# when working with this hash, for sorted keys, use
-#   %j.keys.sort({.Int})
-# because otherwise the keys are treated as Str
-my %j = @j.map({.[0]=>.[1]});
+for $monthly.IO.lines.map({[ .words ]}) {
+        %d{(.[0] + (.[1] - 1)/12).round(0.01).Rat}{Obs} = .[3];
+}
+# later: need to get JDE from the roman-date given here
 
+for $sauter.IO.lines.map({[ .words ]}) {
+        %d{.[0].Rat}{Sau, Jde} = .[1], .[2];
+}
+
+# these are given with only 1-minute precision, not 1-second:
+# completely useless in 20th and 21st c, but useful for comparison
+# at very remote dates
+for $jirkaj.IO.lines[6..*].map({[ .words ]}) {
+        my $year = .[0] * (.[1] eq 'BC' ?? -1 !! 1);
+        my ($hr, $min) = .[2].split(':');
+        %d{$year}{Jir} = $hr.Int * 3600 + $min.Int * 60
+}
+# later: need to get JDE from the roman half-year given here
 
 repl;
 
+# for example:
+#                 say $_, "\t", %d{$_} for 2020.0, 2020.25 ... 2028
+#                 say $_, "\t", %d{$_} for 1970.5 ... 1975.5
+
+
+
+# vi: expandtab shiftwidth=8
+
+
+# 1. build a hash, with keys of form Int + any of the following:
+#    .0, .5, .25, .75, .08, .17, .33, .42, .58, .67, .83, .92
+#    These represent Roman years with a fractional part, and are
+#    sorted on ({.Rat}). Also use .Rat on intake to prevent
+#    trailing zeros on the stringified keys.
+#    DONE
+
+# 2. Most of the keys can be used directly (once .Rat is
+#    applied). For the monthlies, the intake formula is
+#       $key = ($year + ($month - 1)/12).round(0.01).Rat
+#    DONE
+
+# 3. Each value has two components, a source tag and a delta-tee.
+#    Source tags are O, J, S. Where O values overlap (there are
+#    three different O tables), we discard quarterlies and
+#    semiannuals in favor of monthlies. (That is, ingest the
+#    quarterlies and semiannuals first, and then overwrite any
+#    collisions with the monthly values.)
+#       monthlies overlap quarterlies 2022-2026
+#       monthlies overlap semiannuals 1973-1984
+#   DONE                                ...and check this shit out:
+#                 say $_, "\t", %d{$_} for 2020.0, 2020.25 ... 2028
+#                 say $_, "\t", %d{$_} for 1970.5 ... 1975.5
+
+# 4. The result is a hash of hashes, the outer hash keyed on Rat
+#    roman year, and the inner hashes keyed on <O J S>. The
+#    values in the inner hashes are delta-tees.
+#    DONE
 
 =begin comment
 
@@ -220,6 +215,35 @@ probably just polynomials:
 
         table 5 annual
          2034-3000    just j8
+
+
+
+my @h0 = @h[  0..287];  # 1657 to 1800
+my @h1 = @h[288..585];  # 1801 to 1949
+my @h2 = @h[586..631];  # 1950 to 1972
+my @h3 = @h[632..*];    # 1973 to 1984
+my @m1 = @m[0..130];    # 1973 to 1983
+my @m2 = @m[131..562];  # 1984 to 2019
+my @m3 = @m[563..*];    # 2020 to 2026
+my @s0 = @s[  0.. 37];  # one per century, -2000 to 1600
+my @s1 = @s[ 38.. 42];  # one per decade,   1610 to 1650
+my @s2 = @s[ 43.. 57];  # one per decade,   1660 to 1800
+my @s3 = @s[ 58..206];  # one per year,     1801 to 1949
+my @s4 = @s[207..252];  # twice per year,   1950 to 1972
+my @s5 = @s[253..274];  # twice per year,   1973 to 1983
+my @s6 = @s[275..*];    # twice per year,   1984 to 2019
+my @j0 = @j[0..2608];           # -2000 to 1609 annual
+my @j1 = @j[2609..2655];        # 1610 to 1656  annual
+my @j2 = @j[2656..2799];        # 1657 to 1800  annual
+my @j3 = @j[2800..2948];        # 1801 to 1949  annual
+my @j4 = @j[2949..2971];        # 1950 to 1972  annual
+my @j5 = @j[2972..2982];        # 1973 to 1983  annual
+my @j6 = @j[2983..3018];        # 1984 to 2019  annual
+my @j7 = @j[3019..3025];        # 2020 to 2026  annual
+my @j8 = @j[3026..3032];        # 2027 to 2033  annual
+my @j9 = @j[3033..*];           # 2034 to 3000  annual
+
+
 =end comment
 
 # And only now when I'm getting into this actual merge do I see
@@ -246,5 +270,3 @@ probably just polynomials:
 # tagged with their provenance. I'll almost certainly want to
 # redesign this data structure, but what I describe here will
 # suffice for initial hacking.
-
-# vi: expandtab shiftwidth=8
