@@ -4,7 +4,18 @@ use Astro::Time;
 
 # TODOs
 
-# 6. Next, we'll want a parallel hash keyed by the JD equivalent
+# 6. Excise all Jirkaj data from your delta-tee tables. The
+#    useful thing you learned from that exercise is to state
+#    deltaT in multiples of no less than 60 seconds when the
+#    precision doesn't warrant otherwise. Before about 500 CE
+#    (according to Jirkaj, the dT then was 1h35m) it should be
+#    multiples of 3600 seconds, but the check the date when this
+#    90-minute threshold is crossed against the NASA polynomials.
+#    (I just noticed that Sauter agrees with Jirkaj in placing
+#    the 5400-s threshhold at around 500 CE, and the 90-s
+#    threshhold happens to be conveniently located around 1615.)
+
+# 7. Next, we'll want a parallel hash keyed by the JD equivalent
 #    to the Rat roman-year key discussed above. Note that these
 #    are all UT JDs, but delta-tee is small enough compared to
 #    the interpolation gaps that we can pretend that JD = JDE.
@@ -12,7 +23,7 @@ use Astro::Time;
 #    quarterlies already provide JDEs; we probably want to take a
 #    look at the comparison before discarding them.
 
-# 7. Finally we *might* want two arrays of ranges with the
+# 8. Finally we *might* want two arrays of ranges with the
 #    value of each array entry being a list of keys available
 #    within that range so that we don't need to sort *all* the
 #    keys everytime we look something up. But that's for later.
@@ -22,10 +33,11 @@ my $monthly    = $pre ~ 'deltat.data';                # +1973 to +2026 O
 my $semiannual = $pre ~ 'historic_deltat.data';       # +1657 to +1984 O
 my $quarterly  = $pre ~ 'deltat.preds';               # +2022 to +2033 O
 my $sauter     = $pre ~ 'deltat-sauter.source';       # -0999 to +2999 S
-my $jirkaj     = $pre ~ 'deltat-jirkaj.source';       # -2000 to +2019 J
+#my $jirkaj     = $pre ~ 'deltat-jirkaj.source';       # -2000 to +2019 J
 
 # us naval Observatory, Sauter, Jirkaj, jdE
-enum Source <Obs Sau Jir Jde Jd2>;
+enum Source <Obs Sau Jde Jd2>;
+#enum Source <Obs Sau Jir Jde Jd2>;
 
 my %d;          #= sort keys on .Rat: %d.keys.sort({.Rat})
 
@@ -60,7 +72,37 @@ for $sauter.IO.lines.map({[ .words ]}) {
 # check to see if these JDs conflict with those generated for
 # $semiannual and $monthly
 
+# print out neat table of all
+for %d.keys.sort({.Rat}) -> $k {
+        my $r = '% 8.2f'.sprintf: $k;
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
 
+        $r ~= do with %d{$k}<Jde> // %d{$k}<Jd2> { '% 11.1f'.sprintf: $_ }
+                             else { '% 11s'.sprintf: '' };
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        $r ~= do with %d{$k}<Obs> { '% 9.4f'.sprintf: $_ }
+                             else { '% 9s'.sprintf: '' };
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        $r ~= do with %d{$k}<Sau> { '% 10.2f'.sprintf: $_ }
+                             else { '% 10s'.sprintf: '' };
+        $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
+        $r ~~ s:g{<?after \.\d*> ('0'+)$} = $0.trans('0' => ' ');
+
+        print $r.trim-trailing, "\n";
+}
+
+# for example:
+#                 say $_, "\t", %d{$_} for 2020.0, 2020.25 ... 2028
+#                 say $_, "\t", %d{$_} for 1970.5 ... 1975.5
+
+# vi: expandtab shiftwidth=8
+
+=begin comment
 # these are given with only 1-minute precision, not 1-second:
 # completely useless in 20th and 21st c, but useful for comparison
 # at very remote dates (except that they're all just second-hand
@@ -95,7 +137,7 @@ for @jironly.sort({.Rat}) -> $base {
         }
 }
 
-# print out neat table of all
+# print out neat table of all           OLD VERSION, INCLUDES JIRKAJ
 for %d.keys.sort({.Rat}) -> $k {
         my $r = '% 8.2f'.sprintf: $k;
         $r ~~ s:g{(\.'0'+)$} = $0.trans('.0' => '  ');
@@ -122,15 +164,7 @@ for %d.keys.sort({.Rat}) -> $k {
         print $r.trim-trailing, "\n";
 }
 
-
-# for example:
-#                 say $_, "\t", %d{$_} for 2020.0, 2020.25 ... 2028
-#                 say $_, "\t", %d{$_} for 1970.5 ... 1975.5
-
-
-
-# vi: expandtab shiftwidth=8
-
+=end comment
 
 # 1. build a hash, with keys of form Int + any of the following:
 #    .0, .5, .25, .75, .08, .17, .33, .42, .58, .67, .83, .92
