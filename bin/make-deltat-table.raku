@@ -4,6 +4,9 @@ use Astro::Time;
 
 # TODOs
 
+# 5. Remember that the main point for this diversion into
+#    fine-tuning deltatee is to fix a bug in sub roman-date()
+
 # 6. Excise all Jirkaj data from your delta-tee tables. The
 #    useful thing you learned from that exercise is to state
 #    deltaT in multiples of no less than 60 seconds when the

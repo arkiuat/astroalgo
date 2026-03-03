@@ -246,6 +246,9 @@ sub sidereal-greenwich-mean2( *@dtcomponents, Bool :$u = True, Bool :$j
 # remember:   UT = ET - ΔT   and   ET = UT + ΔT
 #
 
+# TODO change tables so that we can look up by either JD or
+# roman-year either one
+
 #| returns ΔT in seconds; prob s/b named delta-tee-secs
 #| warning and failure threshholds estimated based on
 #|  1. longest domain handled by one polynomial is 1100 years (500 to 1600)
@@ -282,8 +285,9 @@ sub delta-tee(Int $y, Int $m --> Real) {
 #| prob s/b named delta-tee-days
 sub deltaT($y, $m) { delta-tee($y, $m) / (60*60*24) }
 
-# front page of these sources:
-# `https://maia.usno.navy.mil/products/deltaT`
+# front page of these sources: `https://maia.usno.navy.mil/products/deltaT`
+
+# TODO change tables so that we can look up by either JD or roman-year both
 
 #| 2026-2033: these years are quartered
 #| source: `https://maia.usno.navy.mil/ser7/deltat.preds`
