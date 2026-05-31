@@ -8,15 +8,44 @@ documented in Jean Meeus 1998 *Astronomical Algorithms* 2nd ed.
 (People may be used to seeing this cited as Meeus 1991, which is
 the date of the 1st ed.)
 
+## note to self
+
+Sometime in February this got bogged down in fine-tuning the
+handling of ∆T, and hasn't been worked on since the beginning of
+March (it's now the end of May).
+
+The plan now is to go back and take up less niggling matters, such
+as:
+
+* rise/set/transit times,
+* phases and percent illumination of Moon,
+* perigee/apogee, and perhaps
+* equinox/solstice times,
+
+and then once those are implemented, to finish the fine-tuning of
+∆T-handling.
+
+CHANGE IN PROGRESS: Within the limited precision that we are aiming
+for here, the following are identical:
+
+* TD (Meeus's Temps Dynamique),
+* TT (Terrestrial Time),
+* TDT (predecessor of TT), and
+* ET (predecessor of TDT).
+
+These are all discussed below in the subsections "parameter names"
+and "other conventions".  Such a proliferation of acronyms means
+that I can pick the one that I prefer, and I prefer ET to TD (ET
+was officially in use from 1950ish until 1976, and continued
+informally in use long after 1976, and is still needed in order
+to read and interpret historical documents).
+
+SO REWRITE ALL THE FOLLOWING in terms of ET (Ephemeris Time) only,
+after briefly explaining Meeus's idiosyncratic use of "TD".
+
 ## conventions
 
 ### parameter names
-
-* $jd means TD in Julian days (JDE)
-* $jy means TD in Julian years (JDE/365.25)
-* $jc means TD in Julian centuries (JDE/36525)
-* $jmil means TD in Julian millennia (JDE/365250)
-* $jmyr means TD in Julian myriennia (ten thousand Julian years, JDE/3652500)
 
 JDE is the Julian Day in TD, and TD is Meeus's usual term for what
 used to be known as Ephemeris Time and is now officially known as
@@ -25,6 +54,12 @@ in the future).
 
 Furthermore, these are all specified from an appropriate epoch,
 usually J2000.0 == JDE 2451545.0
+
+* $jd means TD in Julian days (JDE)
+* $jy means TD in Julian years (JDE/365.25)
+* $jc means TD in Julian centuries (JDE/36525)
+* $jmil means TD in Julian millennia (JDE/365250)
+* $jmyr means TD in Julian myriennia (ten thousand Julian years, JDE/3652500)
 
 ## some peculiarities
 
@@ -105,6 +140,16 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 ### current
 
+* ch 15: rising, transit, and setting
+
+* ch 48, illuminated fraction of Moon's disk
+
+* ch 49, phases of the Moon
+
+* ch 50, perigee and apogee of the Moon
+
+* ch 27, equinoxes and solstices
+
 * change ∆T tables to enable direct lookup either from given JDE
   or given Roman date. https://maia.usno.navy.mil/products/deltaT
 
@@ -126,23 +171,13 @@ calculations, ∆T must be subtracted to report ordinary civil time.
 
 * write explicit tests for Math::Horner
 
-* ch 15: rising, transit, and setting
-
 * ch 25, solar coordinates
-
-* ch 27, equinoxes and solstices
 
 * ch 22: finish implementing the full-accuracy versions in Astro::Nutation
 
 * ch 21, precession
 
 * ch 23: apparent place of a star [[ABERRATION calculations]]
-
-* ch 48, illuminated fraction of Moon's disk
-
-* ch 49, phases of the Moon
-
-* ch 50, perigee and apogee of the Moon
 
 * ch 16, atmospheric refraction
 
