@@ -270,19 +270,19 @@ calculations, ∆T must be subtracted to report ordinary civil time.
   phrase (which is the basis of the current/old sub names) and the letter
   used.
 
-  moon-sun-mean-elongation D    ->          moon-sun-mean
-  sun-mean-anomaly M            ->          earth-perihelion-mean
-  moon-mean-anomaly M'          ->          moon-perigee-mean
-  moon-argument-of-latitude F   ->          moon-node-mean
-  moon-mean-longitude           ->          moon-longitude-mean
-  greenwich-mean-sidereal       ->          sidereal-greenwich-mean
-  ut0greenwich-mean-sidereal    ->          ut0sidereal-greenwich-mean
-  earth-mean-obliquity          ->          earth-obliquity-mean
-  earth-true-obliquity          ->          earth-obliquity-true
-  sun-mean-longitude            ->          sun-longitude-mean
-  mean-longitude                ->          longitude-mean
-
   Note that the object whose angle is measured is listed first, and
   second is the origin-direction from which the angle is measured.
   I've omitted the infix '-angle-' from the first four, because these
   subs are all clearly marked as returning Math::Angle objects.
+
+  1. moon-sun-mean-elongation D    ->          moon-sun-mean
+  2. sun-mean-anomaly M            ->          earth-perihelion-mean
+  3. moon-mean-anomaly M'          ->          moon-perigee-mean
+  4. moon-argument-of-latitude F   ->          moon-node-mean
+  5. moon-mean-longitude           ->          moon-longitude-mean
+  6. greenwich-mean-sidereal       ->          sidereal-greenwich-mean
+  7. ut0greenwich-mean-sidereal    ->          ut0sidereal-greenwich-mean
+  8. earth-mean-obliquity          ->          earth-obliquity-mean
+  9. earth-true-obliquity          ->          earth-obliquity-true
+ 10. sun-mean-longitude            ->          sun-longitude-mean
+ 11. mean-longitude                ->          longitude-mean
