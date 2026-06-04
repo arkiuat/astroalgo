@@ -8,6 +8,10 @@ use Math::Angle;
 # completely reworked. Just provide a rough sketch for now, and then go back
 # and finish Math::Precision (you will have a better idea of how we'll need it
 # to work then).
+#
+# No major changes had been made to this file between Jan 25 and June, so this code
+# (which hadn't gotten very far to begin) may be very stale. XXX Even more so because
+# this particular module has not yet been used by any other. XXX
 
 my Math::Angle \ε .= new: :0rad;            # obliquity (equatorial/ecliptic)
 
@@ -28,7 +32,7 @@ my Math::Angle \A .= new: :0rad;           # azimuth, measured westward from sou
 #| of small local time changes, unlike altitude, azimuth, LHA, etc.
 class ObjCoordinate {
         has Str $equinox-standard = 'J';        # probably enum J and B?
-        has Rat $equinox-date = 2000.0;         # change this when correcting for precession & proper motion
+        has Rat $equinox-date = 2000.0;         # change to correct for precession & proper motion
         has Math::Angle $.α;            # right ascension
         has Math::Angle $.δ;            # declination
         has Math::Angle $.λ;            # ecliptic longitude
